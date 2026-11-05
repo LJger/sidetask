@@ -187,7 +187,7 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable 
 
 排查窗口问题时，可在启动前设置环境变量 `SIDETASK_DIAGNOSTICS=1`。数据目录中的 `window-diagnostics.jsonl` 记录窗口事件、更新耗时和错误，不记录任务内容；文件最多约 1 MiB，达到上限后从头写入，每次启动重新记录。默认关闭。
 
-最新构建与基础验证见 [1.4.1 验证记录](docs/verification-1.4.1.md)，历史平台覆盖见 [迁移验证记录](docs/verification.md)。设计依据保留在 [frontend-design 复查](docs/frontend-design-review.md)。
+最新构建与验证结果见 [1.5.0 验证记录](docs/verification-1.5.0.md)，历史平台覆盖见 [迁移验证记录](docs/verification.md)。设计依据保留在 [frontend-design 复查](docs/frontend-design-review.md)。
 
 界面继续使用原生 HTML／CSS／JavaScript，静态打包仅复制 src 和 assets。Rust 后台串行处理任务、原子保存、窗口状态和提醒；界面通过白名单 IPC 调用后台。浏览器预览保留 JavaScript 模型，共用契约样例校验两套业务实现一致。打包不包含 Node.js、Chromium、测试依赖或开发工具。
 
