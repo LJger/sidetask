@@ -46,3 +46,27 @@ test('a commit is delivered once regardless of event and reply order', async t =
     assert.equal(response.state, changes.at(-1));
   }
 });
+
+test('summary deltas reach subscribers and AI requests use their commands', async t => {
+  const events = new Map(), calls = [];
+  globalThis.window = { __TAURI__: { core: { invoke: async (name, payload) => {
+    calls.push(payload);
+    return payload.command === 'ai:summarize' ? { id: 7, text: '完成', model: 'm' } : null;
+  } }, event: { listen: async (name, callback) => { events.set(name, callback); } } } };
+  t.after(() => delete globalThis.window);
+  const api = await createTauriBridge();
+  const deltas = [];
+  api.onSummaryDelta(delta => deltas.push(delta));
+  events.get('ai:delta')({ payload: { id: 7, text: '完', thinking: false } });
+  assert.deepEqual(deltas, [{ id: 7, text: '完', thinking: false }]);
+  assert.deepEqual(await api.summarize(7, [{ role: 'user', content: 'x' }]), { id: 7, text: '完成', model: 'm' });
+  await api.cancelSummary(7);
+  await api.setAiSettings({ model: 'm' });
+  await api.getAiSettings();
+  assert.deepEqual(calls, [
+    { command: 'ai:summarize', args: { id: 7, messages: [{ role: 'user', content: 'x' }] } },
+    { command: 'ai:cancel', args: { id: 7 } },
+    { command: 'ai:configure', args: { patch: { model: 'm' } } },
+    { command: 'ai:settings', args: {} },
+  ]);
+});

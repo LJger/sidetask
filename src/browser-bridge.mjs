@@ -3,10 +3,13 @@ import { applyCommand, UndoHistory } from './model.mjs';
 import { WindowController, AutoDockController } from './window-controller.mjs';
 import { defaultPlacement, clamp } from './window-layout.mjs';
 import { ReminderScheduler } from './reminders.mjs';
+import { chatRequest, patchAiSettings, publicAiSettings, restoreAiSettings, streamChat } from './ai.mjs';
 
 const STORAGE_KEY = 'sidetask.preview.v3';
 const PREVIOUS_KEY = 'sidetask.preview.v2';
 const LEGACY_KEY = 'sidetask.preview.v1';
+// Preview only: the desktop app keeps the key encrypted, outside the webview.
+const AI_KEY = 'sidetask.preview.ai';
 
 export function createBrowserBridge() {
   let state = emptyState();
@@ -16,6 +19,11 @@ export function createBrowserBridge() {
   const stateListeners = new Set();
   const windowListeners = new Set();
   const actionListeners = new Set();
+  const summaryListeners = new Set();
+  let summary = null;
+  let ai;
+  try { ai = restoreAiSettings(JSON.parse(localStorage.getItem(AI_KEY))); }
+  catch { ai = restoreAiSettings(null); }
   const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(PREVIOUS_KEY) ?? localStorage.getItem(LEGACY_KEY);
   if (raw) {
     let parsed;
@@ -104,7 +112,7 @@ export function createBrowserBridge() {
   return {
     async getState() {
       return { state: snapshot(), window: windows.snapshot(), warning,
-        info: { version: '1.4.1', platform: 'browser', runtime: 'browser', canLaunchAtLogin: false, canOpenDataFolder: false,
+        info: { version: '1.5.0', platform: 'browser', runtime: 'browser', canLaunchAtLogin: false, canOpenDataFolder: false,
           canNotify: false, shortcut: 'Ctrl + Shift + Space', shortcutRegistered: true } };
     },
     addTask: input => commit('task:add', { input }),
@@ -177,5 +185,26 @@ export function createBrowserBridge() {
     onStateChange(callback) { stateListeners.add(callback); return () => stateListeners.delete(callback); },
     onWindowChange(callback) { windowListeners.add(callback); return () => windowListeners.delete(callback); },
     onAction(callback) { actionListeners.add(callback); return () => actionListeners.delete(callback); },
+    async getAiSettings() { return publicAiSettings(ai); },
+    async setAiSettings(patch) {
+      const next = patchAiSettings(ai, patch);
+      try { localStorage.setItem(AI_KEY, JSON.stringify(next)); }
+      catch { throw new Error('浏览器存储已满或不可用，请检查浏览器存储权限。'); }
+      ai = next;
+      return publicAiSettings(ai);
+    },
+    async summarize(id, messages) {
+      const request = chatRequest(ai, messages);
+      const model = ai.model;
+      summary?.controller.abort();
+      const current = summary = { id, controller: new AbortController() };
+      try {
+        const text = await streamChat(request, { signal: current.controller.signal,
+          onUpdate: update => summaryListeners.forEach(callback => callback({ id, ...update })) });
+        return { id, text, model };
+      } finally { if (summary === current) summary = null; }
+    },
+    async cancelSummary(id) { if (summary?.id === id) { summary.controller.abort(); summary = null; } },
+    onSummaryDelta(callback) { summaryListeners.add(callback); return () => summaryListeners.delete(callback); },
   };
 }

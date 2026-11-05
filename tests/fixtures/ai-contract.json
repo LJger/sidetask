@@ -1,0 +1,862 @@
+{
+  "endpoints": [
+    {
+      "base": "https://api.openai.com/v1",
+      "url": "https://api.openai.com/v1/chat/completions"
+    },
+    {
+      "base": "  https://api.deepseek.com/  ",
+      "url": "https://api.deepseek.com/chat/completions"
+    },
+    {
+      "base": "http://127.0.0.1:11434/v1///",
+      "url": "http://127.0.0.1:11434/v1/chat/completions"
+    },
+    {
+      "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    },
+    {
+      "base": "https://example.com/v1/chat/completions/",
+      "url": "https://example.com/v1/chat/completions"
+    },
+    {
+      "base": "HTTPS://Example.com/v1/Chat/Completions",
+      "url": "HTTPS://Example.com/v1/Chat/Completions"
+    },
+    {
+      "base": "https://e.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "url": "https://e.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/chat/completions"
+    },
+    {
+      "base": "https://e.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "error": "接口地址格式不正确。"
+    },
+    {
+      "base": "api.openai.com/v1",
+      "error": "接口地址需以 http:// 或 https:// 开头。"
+    },
+    {
+      "base": "ftp://example.com",
+      "error": "接口地址需以 http:// 或 https:// 开头。"
+    },
+    {
+      "base": "",
+      "error": "接口地址需以 http:// 或 https:// 开头。"
+    },
+    {
+      "base": "https://example.com/v1?api-version=1",
+      "error": "接口地址不能包含 ? 或 #。"
+    },
+    {
+      "base": "https://example.com/v1#top",
+      "error": "接口地址不能包含 ? 或 #。"
+    },
+    {
+      "base": "https://",
+      "error": "接口地址格式不正确。"
+    },
+    {
+      "base": "https:///v1",
+      "error": "接口地址格式不正确。"
+    },
+    {
+      "base": "https://exa mple.com",
+      "error": "接口地址格式不正确。"
+    },
+    {
+      "base": "https://example.com/\u0007",
+      "error": "接口地址格式不正确。"
+    },
+    {
+      "base": "https://example.com/　v1",
+      "error": "接口地址格式不正确。"
+    }
+  ],
+  "settings": [
+    {
+      "before": {
+        "baseUrl": "",
+        "model": "",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "baseUrl": " https://api.openai.com/v1/ ",
+        "model": " gpt-4o-mini ",
+        "apiKey": " sk-test-1234567890 "
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "public": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "hasKey": true,
+        "keyHint": "…7890",
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "model": "deepseek-chat"
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "deepseek-chat",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "abc",
+        "format": ""
+      },
+      "patch": {},
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "abc",
+        "format": ""
+      },
+      "public": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "hasKey": true,
+        "keyHint": "已设置",
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "apiKey": null
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "public": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "hasKey": false,
+        "keyHint": null,
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "baseUrl": "",
+        "model": ""
+      },
+      "after": {
+        "baseUrl": "",
+        "model": "",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "",
+        "model": "",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "model": "模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模"
+      },
+      "after": {
+        "baseUrl": "",
+        "model": "模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模模",
+        "apiKey": null,
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "baseUrl": "ftp://x"
+      },
+      "error": "接口地址需以 http:// 或 https:// 开头。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "model": "a\nb"
+      },
+      "error": "模型名称最多 200 个字符，且不能包含控制字符。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "model": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+      },
+      "error": "模型名称最多 200 个字符，且不能包含控制字符。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "baseUrl": "https://ok.example/v1",
+        "model": "a\u0000"
+      },
+      "error": "模型名称最多 200 个字符，且不能包含控制字符。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "apiKey": "sk test"
+      },
+      "error": "API Key 格式不正确，请粘贴完整的 Key。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "apiKey": "   "
+      },
+      "error": "API Key 格式不正确，请粘贴完整的 Key。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "apiKey": "密钥"
+      },
+      "error": "API Key 格式不正确，请粘贴完整的 Key。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "apiKey": 1
+      },
+      "error": "AI 设置格式不正确。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": {
+        "model": null
+      },
+      "error": "AI 设置格式不正确。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": [],
+      "error": "AI 设置格式不正确。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": "sk-test-1234567890",
+        "format": ""
+      },
+      "patch": "x",
+      "error": "AI 设置格式不正确。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "format": "  1、项目执行：\r\n（1）开源情报：完成XXX；\r\n\t2、科研助理\r3、科研成果  \n"
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": "1、项目执行：\n（1）开源情报：完成XXX；\n\t2、科研助理\n3、科研成果"
+      },
+      "public": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "hasKey": false,
+        "keyHint": null,
+        "format": "1、项目执行：\n（1）开源情报：完成XXX；\n\t2、科研助理\n3、科研成果"
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": "自定义"
+      },
+      "patch": {
+        "format": "   "
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "format": "格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格"
+      },
+      "after": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": "格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格"
+      }
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "format": "格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格"
+      },
+      "error": "输出格式最多 4000 个字符，且不能包含控制字符。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "format": "第一行\u0007"
+      },
+      "error": "输出格式最多 4000 个字符，且不能包含控制字符。"
+    },
+    {
+      "before": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "apiKey": null,
+        "format": ""
+      },
+      "patch": {
+        "format": 1
+      },
+      "error": "AI 设置格式不正确。"
+    }
+  ],
+  "requests": [
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "S"
+        },
+        {
+          "role": "user",
+          "content": "U",
+          "name": "ignored"
+        }
+      ],
+      "url": "https://api.example.com/v1/chat/completions",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer sk-1"
+      },
+      "body": {
+        "model": "m1",
+        "messages": [
+          {
+            "role": "system",
+            "content": "S"
+          },
+          {
+            "role": "user",
+            "content": "U"
+          }
+        ],
+        "stream": true
+      }
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "U"
+        }
+      ],
+      "url": "https://api.example.com/v1/chat/completions",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "model": "m1",
+        "messages": [
+          {
+            "role": "user",
+            "content": "U"
+          }
+        ],
+        "stream": true
+      }
+    },
+    {
+      "settings": {
+        "baseUrl": "",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "U"
+        }
+      ],
+      "error": "请先在设置中填写 AI 接口地址和模型。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "U"
+        }
+      ],
+      "error": "请先在设置中填写 AI 接口地址和模型。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [],
+      "error": "总结请求格式不正确。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        },
+        {
+          "role": "user",
+          "content": "U"
+        }
+      ],
+      "error": "总结请求格式不正确。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "tool",
+          "content": "x"
+        }
+      ],
+      "error": "总结请求格式不正确。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": 1
+        }
+      ],
+      "error": "总结请求格式不正确。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": {
+        "role": "user",
+        "content": "U"
+      },
+      "error": "总结请求格式不正确。"
+    },
+    {
+      "settings": {
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m1",
+        "apiKey": "sk-1"
+      },
+      "messages": [
+        "x"
+      ],
+      "error": "总结请求格式不正确。"
+    }
+  ],
+  "streams": [
+    {
+      "name": "standard stream",
+      "body": "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"## 概览\\n\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"本周完成 3 项。 \"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
+      "text": "## 概览\n本周完成 3 项。",
+      "streamed": "## 概览\n本周完成 3 项。 ",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "line endings and other fields",
+      "body": ": keep-alive\r\nevent: message\r\nid: 1\r\ndata:{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"甲\"}}]}\r\n\r\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"乙\"}}]}\r\nretry: 1000\r\n\r\ndata: [DONE]\r\n\r\n",
+      "text": "甲乙",
+      "streamed": "甲乙",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "reasoning_content before text",
+      "body": "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":null,\"reasoning_content\":\"\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":null,\"reasoning_content\":\"先看完成的任务\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"结论\"}}]}\n\ndata: [DONE]\n\n",
+      "text": "结论",
+      "streamed": "结论",
+      "thinking": true,
+      "done": true
+    },
+    {
+      "name": "reasoning before text",
+      "body": "data: {\"choices\":[{\"delta\":{\"reasoning\":\"思考\"}}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"好的\"}}]}\n\ndata: [DONE]\n\n",
+      "text": "好的",
+      "streamed": "好的",
+      "thinking": true,
+      "done": true
+    },
+    {
+      "name": "reasoning after text",
+      "body": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"先写\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"reasoning_content\":\"再想\"}}]}\n\ndata: [DONE]\n\n",
+      "text": "先写",
+      "streamed": "先写",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "event split over data lines",
+      "body": "data: {\"choices\":[{\"delta\":\ndata: {\"content\":\"拼接\"}}]}\n\n",
+      "text": "拼接",
+      "streamed": "拼接",
+      "thinking": false,
+      "done": false
+    },
+    {
+      "name": "no final blank line",
+      "body": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"末尾\"}}]}",
+      "text": "末尾",
+      "streamed": "",
+      "thinking": false,
+      "done": false
+    },
+    {
+      "name": "empty data and empty choices",
+      "body": "data:\n\ndata: {\"choices\":[],\"prompt_filter_results\":[]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"有效\"}}]}\n\ndata: {\"choices\":[],\"usage\":{\"total_tokens\":10}}\n\ndata: [DONE]\n\n",
+      "text": "有效",
+      "streamed": "有效",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "null error member",
+      "body": "data: {\"choices\":[{\"delta\":{\"content\":\"x\"}}],\"error\":null}\n\ndata: [DONE]\n\n",
+      "text": "x",
+      "streamed": "x",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "events after done",
+      "body": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"完\"}}]}\n\ndata: [DONE]\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"多余\"}}]}\n\n",
+      "text": "完",
+      "streamed": "完",
+      "thinking": false,
+      "done": true
+    },
+    {
+      "name": "json body",
+      "body": "{\n  \"id\": \"x\",\n  \"object\": \"chat.completion\",\n  \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\": \"assistant\",\n        \"content\": \"  非流式结果\\n\"\n      },\n      \"finish_reason\": \"stop\"\n    }\n  ]\n}",
+      "text": "非流式结果",
+      "streamed": "",
+      "thinking": false,
+      "done": false
+    },
+    {
+      "name": "error event",
+      "body": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"部分\"}}]}\n\ndata: {\"error\":{\"message\":\"Rate limit reached for requests\",\"type\":\"requests\"}}\n\n",
+      "error": "AI 接口返回错误：Rate limit reached for requests"
+    },
+    {
+      "name": "error string",
+      "body": "data: {\"error\":\"overloaded\"}\n\n",
+      "error": "AI 接口返回错误：overloaded"
+    },
+    {
+      "name": "error without message",
+      "body": "data: {\"error\":{\"code\":500}}\n\n",
+      "error": "AI 接口返回错误：未知错误"
+    },
+    {
+      "name": "long error message",
+      "body": "data: {\"error\":{\"message\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}}\n\n",
+      "error": "AI 接口返回错误：eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee…"
+    },
+    {
+      "name": "error message whitespace",
+      "body": "data: {\"error\":{\"message\":\"  line one\\n\\n  line two  \"}}\n\n",
+      "error": "AI 接口返回错误：line one line two"
+    },
+    {
+      "name": "json error body",
+      "body": "{\"error\":{\"message\":\"The model `x` does not exist\",\"code\":\"model_not_found\"}}",
+      "error": "AI 接口返回错误：The model `x` does not exist"
+    },
+    {
+      "name": "empty body",
+      "body": "",
+      "error": "AI 接口没有返回内容。"
+    },
+    {
+      "name": "blank body",
+      "body": "\r\n \n",
+      "error": "AI 接口没有返回内容。"
+    },
+    {
+      "name": "only done",
+      "body": "data: [DONE]\n\n",
+      "error": "AI 接口没有返回内容。"
+    },
+    {
+      "name": "blank text",
+      "body": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"  \\n\"}}]}\n\ndata: [DONE]\n\n",
+      "error": "AI 接口没有返回内容。"
+    },
+    {
+      "name": "null content",
+      "body": "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":null}}]}",
+      "error": "AI 接口没有返回内容。"
+    },
+    {
+      "name": "html body",
+      "body": "<html><body>502</body></html>",
+      "error": "AI 接口返回了无法识别的数据。"
+    },
+    {
+      "name": "broken data",
+      "body": "data: {broken\n\n",
+      "error": "AI 接口返回了无法识别的数据。"
+    },
+    {
+      "name": "json without choices",
+      "body": "{\"object\":\"list\",\"data\":[]}",
+      "error": "AI 接口返回了无法识别的数据。"
+    }
+  ],
+  "httpErrors": [
+    {
+      "status": 401,
+      "body": "{\"error\":{\"message\":\"Incorrect API key provided: sk-abc***\",\"type\":\"invalid_request_error\"}}",
+      "message": "API Key 无效或没有访问权限（401）：Incorrect API key provided: sk-abc***"
+    },
+    {
+      "status": 403,
+      "body": "{\"error\":{\"message\":\"   \"}}",
+      "message": "API Key 无效或没有访问权限（403）：未知错误"
+    },
+    {
+      "status": 404,
+      "body": "{\"error\":{\"message\":\"The model `gpt-x` does not exist\"}}",
+      "message": "接口地址或模型不存在，请检查地址是否需要包含 /v1（404）：The model `gpt-x` does not exist"
+    },
+    {
+      "status": 404,
+      "body": "\n<html><body>Not Found</body></html>",
+      "message": "接口地址或模型不存在，请检查地址是否需要包含 /v1（404）。"
+    },
+    {
+      "status": 404,
+      "body": "{\"detail\":\"Not Found\"}",
+      "message": "接口地址或模型不存在，请检查地址是否需要包含 /v1（404）：Not Found"
+    },
+    {
+      "status": 408,
+      "body": "   ",
+      "message": "AI 接口响应超时（408）。"
+    },
+    {
+      "status": 413,
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "message": "请求内容过多，请缩短时间范围（413）：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+      "status": 429,
+      "body": "{\"message\":\"Too many requests\"}",
+      "message": "请求过于频繁或额度不足（429）：Too many requests"
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":{\"message\":\"Internal error\",\"type\":\"server_error\"}}",
+      "message": "AI 服务暂时不可用（500）：Internal error"
+    },
+    {
+      "status": 502,
+      "body": "Bad Gateway\n\n  upstream error",
+      "message": "AI 服务暂时不可用（502）：Bad Gateway upstream error"
+    },
+    {
+      "status": 504,
+      "body": "",
+      "message": "AI 接口响应超时（504）。"
+    },
+    {
+      "status": 400,
+      "body": "{\"error\":\"bad request\"}",
+      "message": "AI 接口请求失败（400）：bad request"
+    },
+    {
+      "status": 400,
+      "body": "{\"object\":\"error\",\"message\":\"maximum context length is 8192 tokens\",\"type\":\"BadRequestError\",\"code\":400}",
+      "message": "AI 接口请求失败（400）：maximum context length is 8192 tokens"
+    },
+    {
+      "status": 400,
+      "body": "{\"code\":1}",
+      "message": "AI 接口请求失败（400）。"
+    },
+    {
+      "status": 418,
+      "body": "teapot",
+      "message": "AI 接口请求失败（418）：teapot"
+    }
+  ]
+}

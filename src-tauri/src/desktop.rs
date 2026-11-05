@@ -2,13 +2,23 @@ use crate::platform;
 use chrono::{Local, Utc};
 use serde_json::{json, Value};
 use sidetask_core::{
-    diagnostics::Diagnostics, domain::*, geometry::*, retry::RetryGate, store::TaskStore,
-    window::WindowController, Result,
+    ai::{self, AiSettings},
+    diagnostics::Diagnostics,
+    domain::*,
+    geometry::*,
+    retry::RetryGate,
+    store::TaskStore,
+    window::WindowController,
+    Result,
 };
 use std::{
     fs,
     io::Write,
-    sync::mpsc::{self, Receiver, Sender},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender},
+        Arc,
+    },
     time::{Duration, Instant},
 };
 use tauri::{
@@ -20,6 +30,9 @@ use tauri::{
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 type Reply = tauri::async_runtime::Sender<Result<Value>>;
+
+/// A window coming forward may still adjust its z-order after activation.
+const REPIN_DELAY: Duration = Duration::from_millis(400);
 
 pub enum Op {
     Request {
@@ -37,6 +50,7 @@ pub enum Op {
     Moved(Rect),
     DragEnd(Rect),
     DisplaysChanged,
+    Foreground,
     Resume,
     Menu(String),
     OpenReminders(Vec<String>),
@@ -104,6 +118,8 @@ struct Runtime {
     applied_bounds: Option<Rect>,
     applied_region: Option<Option<Rect>>,
     applied_pin: Option<bool>,
+    /// When to raise the pin again after another window came forward.
+    repin_at: Option<Instant>,
     native_inflight: Option<u64>,
     native_sequence: u64,
     pending_show: Option<bool>,
@@ -125,6 +141,8 @@ struct Runtime {
     test_mode: bool,
     quitting: bool,
     revision: u64,
+    ai: AiSettings,
+    summary: Option<(u64, Arc<AtomicBool>)>,
 }
 
 impl Runtime {
@@ -532,6 +550,32 @@ impl Runtime {
         });
     }
 
+    fn start_summary(&mut self, args: &Value, reply: Reply) {
+        let prepared = match args["id"].as_u64() {
+            Some(id) => ai::chat_request(&self.ai, &args["messages"]).map(|request| (id, request)),
+            None => Err("总结请求格式不正确。".into()),
+        };
+        let (id, request) = match prepared {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                let _ = reply.blocking_send(Err(error));
+                return;
+            }
+        };
+        // One summary at a time: a new request ends the one before it.
+        let cancel = Arc::new(AtomicBool::new(false));
+        if let Some((_, previous)) = self.summary.replace((id, cancel.clone())) {
+            previous.store(true, Ordering::Relaxed);
+        }
+        let window = self.window.clone();
+        let model = self.ai.model.clone();
+        std::thread::spawn(move || {
+            let result = summarize(&window, id, &request, &cancel)
+                .map(|text| json!({ "id": id, "text": text, "model": model }));
+            let _ = reply.blocking_send(result);
+        });
+    }
+
     fn request(&mut self, command: &str, args: Value) -> Result<Value> {
         match command {
             "state:get" => Ok(
@@ -545,6 +589,22 @@ impl Runtime {
             "settings:set" => self.save_settings(args["patch"].clone()),
             "data:open-folder" => {
                 platform::open_folder(&self.store.directory)?;
+                Ok(Value::Null)
+            }
+            "ai:settings" => Ok(self.ai.public()),
+            "ai:configure" => {
+                let settings = self.ai.patch(&args["patch"])?;
+                if settings != self.ai {
+                    ai::save_settings(&self.store.directory, &settings, platform::protect)?;
+                    self.ai = settings;
+                }
+                Ok(self.ai.public())
+            }
+            "ai:cancel" => {
+                let id = args["id"].as_u64().ok_or("总结请求格式不正确。")?;
+                if let Some((_, cancel)) = self.summary.take_if(|(current, _)| *current == id) {
+                    cancel.store(true, Ordering::Relaxed);
+                }
                 Ok(Value::Null)
             }
             "window:toggle" => {
@@ -623,6 +683,7 @@ impl Runtime {
         match op {
             Op::Request { command, args, reply } => {
                 if command == "data:export" || command == "data:import" { self.start_dialog(command == "data:export", reply); }
+                else if command == "ai:summarize" { self.start_summary(&args, reply); }
                 else {
                     let geometry_settings = command == "settings:set" && (args["patch"].get("windowPlacement").is_some() || args["patch"].get("dockSide").is_some());
                     let result = self.request(&command, args);
@@ -681,6 +742,15 @@ impl Runtime {
                     }
                 }
             }
+            Op::Foreground => {
+                // Another topmost window may now cover the handle or a pinned
+                // panel. Re-applying the pin raises ours to the top again, once
+                // now and once after the new window has settled its own z-order.
+                if !self.windows.expanded || self.store.snapshot().settings.always_on_top {
+                    self.applied_pin = None;
+                    self.repin_at = Some(Instant::now() + REPIN_DELAY);
+                }
+            }
             Op::Resume => { self.catch_up = true; self.next_reminder = Instant::now(); }
             Op::OpenReminders(ids) => self.expand(true, Some(json!({ "type": "open-reminders", "taskIds": ids }))),
             Op::NotificationFailed(ids) => self.action(json!({ "type": "notification-error", "message": "桌面通知未能显示，请检查 Windows 通知设置；到期任务仍可在侧栏查看。", "taskIds": ids })),
@@ -732,6 +802,9 @@ impl Runtime {
                     wait = wait.min(delay);
                 }
             }
+            if let Some(at) = self.repin_at {
+                wait = wait.min(at.saturating_duration_since(now));
+            }
             match receiver.recv_timeout(wait) {
                 Ok(op) => {
                     let mut pending = op;
@@ -743,6 +816,7 @@ impl Runtime {
                             (&pending, &next),
                             (Op::Moved(_), Op::Moved(_))
                                 | (Op::DisplaysChanged, Op::DisplaysChanged)
+                                | (Op::Foreground, Op::Foreground)
                         ) {
                             coalesced += 1;
                         } else {
@@ -758,6 +832,10 @@ impl Runtime {
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
+            if self.repin_at.is_some_and(|at| at <= Instant::now()) {
+                self.repin_at = None;
+                self.applied_pin = None;
             }
             self.windows.tick(Instant::now());
             self.sync();
@@ -782,6 +860,51 @@ impl Runtime {
         }
         value
     }
+}
+
+/// Sends a chat request and streams its text to the window as `ai:delta`
+/// events. Runs on its own thread; cancellation is checked between reads.
+fn summarize(
+    window: &WebviewWindow,
+    id: u64,
+    request: &ai::ChatRequest,
+    cancel: &AtomicBool,
+) -> Result<String> {
+    let cancelled = || cancel.load(Ordering::Relaxed);
+    let mut response = platform::HttpResponse::post(&request.url, &request.headers, &request.body)?;
+    let mut buffer = vec![0; 16 * 1024];
+    if !(200..300).contains(&response.status) {
+        let mut body = Vec::new();
+        while body.len() < ai::ERROR_BODY_LIMIT {
+            match response.read(&mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(read) => body.extend_from_slice(&buffer[..read]),
+            }
+        }
+        body.truncate(ai::ERROR_BODY_LIMIT);
+        return Err(ai::http_error(response.status, &body));
+    }
+    let mut stream = ai::ChatStream::default();
+    while !stream.done() {
+        if cancelled() {
+            return Err(ai::CANCELLED.into());
+        }
+        let read = response.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        let update = stream.push(&buffer[..read])?;
+        if !update.text.is_empty() || update.thinking {
+            let _ = window.emit(
+                "ai:delta",
+                json!({ "id": id, "text": update.text, "thinking": update.thinking }),
+            );
+        }
+    }
+    if cancelled() {
+        return Err(ai::CANCELLED.into());
+    }
+    stream.finish()
 }
 
 pub fn run() {
@@ -860,6 +983,8 @@ pub fn run() {
             }
             let window = builder.build()?;
             platform::install_hook(&window, sender.clone())?;
+            // Without it the handle still docks; it may just be covered more often.
+            let _ = platform::watch_foreground(&window, sender.clone());
             let events = sender.clone();
             window.on_window_event(move |event| match event {
                 WindowEvent::Focused(focused) => {
@@ -899,6 +1024,7 @@ pub fn run() {
                 .iter()
                 .filter(|task| task.completed_at.is_none())
                 .count();
+            let ai = ai::load_settings(&directory, platform::unprotect);
             let runtime = Runtime {
                 app: app.handle().clone(),
                 window,
@@ -915,6 +1041,7 @@ pub fn run() {
                 applied_bounds: None,
                 applied_region: None,
                 applied_pin: None,
+                repin_at: None,
                 native_inflight: None,
                 native_sequence: 0,
                 pending_show: None,
@@ -936,6 +1063,8 @@ pub fn run() {
                 test_mode,
                 quitting: false,
                 revision: 0,
+                ai,
+                summary: None,
             };
             std::thread::Builder::new()
                 .name("sidetask-backend".into())

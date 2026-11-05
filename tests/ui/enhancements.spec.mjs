@@ -109,3 +109,19 @@ test('appearance and placement saves preserve existing task nodes', async ({ pag
   await page.evaluate(() => window.sideTask.setSettings({ windowPlacement: { mode: 'floating', edge: 'right', anchor: 0.5, displayId: null, floatCenter: { x: 0.5, y: 0.5 } } }));
   expect(await page.evaluate(() => window.savedTaskNode === document.querySelector('.task-row'))).toBe(true);
 });
+
+test('categories and tags show on tasks right after a restart', async ({ page }) => {
+  await page.evaluate(data => localStorage.setItem('sidetask.preview.v3', JSON.stringify(data)), { ...emptyState(),
+    categories: [{ id: 'work', name: '工作', color: '#32654d' }], tags: [{ id: 'client', name: '客户', color: '#4676a9' }],
+    tasks: [make('分类任务', { categoryId: 'work', tagIds: ['client'] })] });
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.task-category')).toHaveText('工作');
+  await expect(page.locator('.task-tag')).toHaveText('#客户');
+  await page.locator('#category-filter').selectOption('work');
+  await expect(page.locator('.task-row')).toHaveCount(1);
+  await page.locator('#composer-category').selectOption('work');
+  await page.locator('#task-title').fill('新的分类任务');
+  await page.locator('#add-task').click();
+  await expect(page.locator('.task-category')).toHaveText(['工作', '工作']);
+});

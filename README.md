@@ -1,4 +1,4 @@
-# 侧记 SideTask 1.4.1
+# 侧记 SideTask 1.5.0
 
 一个可自由摆放、闲置时回到桌面边缘的本地任务工具。支持日／周／月视图、四套主题、分类、多标签、子任务、重复任务和到期提醒，无需账户。
 
@@ -6,7 +6,9 @@
 
 ## 在 Windows 运行
 
-推荐使用 [Windows 安装版](https://github.com/LJger/sidetask/releases/download/v1.4.1/SideTask-Setup-1.4.1-x64.exe)。也可将 [便携版](https://github.com/LJger/sidetask/releases/download/v1.4.1/SideTask-Portable-1.4.1-x64.exe) 放到 Windows 本地目录运行。两者均无需 Node.js；安装包会在缺少 WebView2 时联网补装，已有 WebView2 时无需下载运行时。完整发布文件和校验文件见 [1.4.1 发布页](https://github.com/LJger/sidetask/releases/tag/v1.4.1)。
+推荐使用 [Windows 安装版](https://github.com/LJger/sidetask/releases/download/v1.5.0/SideTask-Setup-1.5.0-x64.exe)。也可将 [便携版](https://github.com/LJger/sidetask/releases/download/v1.5.0/SideTask-Portable-1.5.0-x64.exe) 放到 Windows 本地目录运行。两者均无需 Node.js；安装包会在缺少 WebView2 时联网补装，已有 WebView2 时无需下载运行时。完整发布文件和校验文件见 [1.5.0 发布页](https://github.com/LJger/sidetask/releases/tag/v1.5.0)。
+
+1.5.0 新增 AI 任务总结，支持按日、周、月或自定义日期汇总任务，逐字生成、停止与复制，以及可保存的自定义输出格式。接口与模型可自行配置，桌面版 API Key 使用 Windows 当前账户加密保存。完整更新内容见 [1.5.0 发布说明](docs/release-1.5.0.md)。
 
 1.3 改用 Tauri 与系统 WebView2，大幅缩小应用包。收起后仅显示待办数量，整个数字把手都能拖动；切换窗口后立即开始收起动画。1.3.1 增加收起图标透明度设置，并修正收起收尾和连续反向操作时的图标定位与动画时序。1.3.2 修正展开中点击外部后，再点图标被焦点恢复和点击重复切换的问题，并为未启动的原生拖动请求增加超时恢复。1.3.3 调整收起时的窗口裁剪和拖动坐标处理。1.3.4 增加面板透明度和显示已完成任务设置，优化日历操作，并改进窗口更新与焦点处理。1.3.5 修正展开、收起时系统窗口边框闪现的问题。1.4.0 新增展开方式设置，完善勾选、行进出与弹层动效，提升渲染性能，并增加行空白处打开详情、Ctrl+Enter 保存和方向键遍历列表。1.4.1 调整整体界面与设置页，增加标签滑动和视图切换动效，并修正侧栏工具窗口样式以改善与 Chromium 程序的兼容性。升级前请保存草稿并从托盘退出旧版。本轮发布验证见 [1.4.1 验证记录](docs/verification-1.4.1.md)，历史记录见 [1.4.0 验证记录](docs/verification-1.4.0.md)、 [1.3.5 验证记录](docs/verification-1.3.5.md)、[1.3.4 验证记录](docs/verification-1.3.4.md)、[1.3.3 验证记录](docs/verification-1.3.3.md)、[1.3.2 验证记录](docs/verification-1.3.2.md)、[1.3.1 验证记录](docs/verification-1.3.1.md) 和 [迁移验证记录](docs/verification.md)。
 
@@ -109,6 +111,19 @@ npm start
 
 改期、完成、删除同步更新调度。点击通知展开相关任务，未保存编辑会先受到保护。Windows 通知设置和勿扰模式可能影响横幅显示；通知调用失败时，应用保留提示和查看入口。
 
+## AI 总结
+
+点击标题栏的星形按钮，可以让 AI 总结一段时间内的任务：完成了什么、还有哪些未完成或已逾期，并给出后续建议。
+
+- 在“设置 → AI 总结”中填写接口地址、模型和 API Key。支持 OpenAI 兼容的 Chat Completions 接口，例如 OpenAI、DeepSeek、通义千问或本地 Ollama。接口地址一般以 /v1 结尾，程序自动补上 /chat/completions。本地模型通常不需要 Key。
+- 时间范围可以选今天、昨天、本周、上周、本月、上月，也可以自定义开始和结束日期，最长 366 天。打开时默认使用日历当前显示的日期、周或月。
+- 生成过程中逐字显示结果，可以随时停止，已生成的部分会保留。结果可以一键复制。
+- “输出格式”内置项目执行、科研助理、科研成果和日常科研模板，也可以修改并自动保存，或一键恢复默认。
+- 只发送所选范围内任务的名称、日期、分类、标签和子任务；勾选“包含备注”后才发送备注。任务过多时会自动省略部分细节。
+- 请求由桌面程序直接发出，自动使用系统代理。API Key 用 Windows 当前账户加密保存在数据目录的 ai.json 中，不会写入导出的备份，也不会传给界面。
+
+浏览器预览中的 AI 设置只保存在浏览器本地存储里，受浏览器安全策略限制，通常无法连接外部接口；请在桌面版中使用。
+
 ## 数据与升级
 
 Windows 数据通常位于：
@@ -163,7 +178,7 @@ Windows 上先准备对应版本的 EdgeDriver。以下命令验证已打包程�
 ~~~powershell
 $env:SIDETASK_EDGE_DRIVER = powershell -ExecutionPolicy Bypass -File scripts/setup-webdriver.ps1
 powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable src-tauri/target/x86_64-pc-windows-msvc/release/SideTask.exe -NativeDrag -AllScales
-powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable release/SideTask-Portable-1.4.1-x64.exe -Portable
+powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable release/SideTask-Portable-1.5.0-x64.exe -Portable
 ~~~
 
 原生鼠标测试会短暂移动鼠标并恢复原位置。通知通常被测试替身捕获；额外设置 SIDETASK_TEST_NATIVE_NOTIFICATIONS=1 可验证一次真实系统通知并清除。

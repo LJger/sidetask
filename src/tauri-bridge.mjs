@@ -1,7 +1,7 @@
 export async function createTauriBridge() {
   const { invoke } = window.__TAURI__.core;
   const { listen } = window.__TAURI__.event;
-  const listeners = Object.fromEntries(['state:changed', 'window:changed', 'app:action'].map(name => [name, new Set()]));
+  const listeners = Object.fromEntries(['state:changed', 'window:changed', 'app:action', 'ai:delta'].map(name => [name, new Set()]));
   const early = [];
   let revision = -1, latestState;
   const remember = (state, nextRevision) => {
@@ -59,8 +59,13 @@ export async function createTauriBridge() {
     transitionReady: id => request('window:ready', { id }),
     transitionFinished: id => request('window:finished', { id }),
     setInteractionActive: active => request('window:interaction', { active }),
+    getAiSettings: () => request('ai:settings'),
+    setAiSettings: patch => request('ai:configure', { patch }),
+    summarize: (id, messages) => request('ai:summarize', { id, messages }),
+    cancelSummary: id => request('ai:cancel', { id }),
     onStateChange: callback => subscribe('state:changed', callback),
     onWindowChange: callback => subscribe('window:changed', callback),
     onAction: callback => subscribe('app:action', callback),
+    onSummaryDelta: callback => subscribe('ai:delta', callback),
   };
 }

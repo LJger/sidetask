@@ -8,9 +8,12 @@ import { applyTheme, THEME_NAMES, MOTION_NAMES } from './themes.mjs';
 import { SidebarMotion } from './motion.mjs';
 import { TaskEditor } from './editor.mjs';
 import { TaxonomyManager } from './taxonomy.mjs';
+import { AiSettingsForm, SummaryDialog } from './summary-ui.mjs';
+import { presetRange, viewRange } from './summary.mjs';
 import { $, $$, el, icon, button, colorDot, options, message, toast, hideToast, bindToasts, Popovers, EASE, reducedMotion, syncIndicator, slideIn } from './ui.mjs';
 
-let api, editor, manager, motion, popovers;
+let api, editor, manager, motion, popovers, summary, aiForm;
+let aiSettings = null;
 let state = emptyState();
 let info = {};
 let view = 'day';
@@ -138,6 +141,13 @@ function openDialog(id) {
   if (!$(id).open) $(id).showModal();
   positionDialogs();
   updateInteraction();
+}
+
+function openSettings(focusAi = false) {
+  message('settings-message', '更改会自动保存');
+  aiForm.reset();
+  openDialog('settings-dialog');
+  if (focusAi) $('ai-base-url').focus();
 }
 
 function renderWindow(value) {
@@ -706,6 +716,7 @@ function render() {
   renderSettings();
   editor.refreshReferences();
   if ($('taxonomy-dialog').open) manager.render();
+  if (summary.open) summary.render();
   updateInteraction();
 }
 
@@ -724,7 +735,7 @@ function openReminders(ids) {
 function handleAction(action) {
   const type = typeof action === 'string' ? action : action.type;
   if (type === 'window-error') toast(action.message);
-  if (type === 'settings') { message('settings-message', '更改会自动保存'); openDialog('settings-dialog'); }
+  if (type === 'settings') openSettings();
   if (type === 'new-task') focusComposer();
   if (type === 'open-reminders') openReminders(action.taskIds);
   if (type === 'reminder-notice') {
@@ -760,7 +771,8 @@ function bindEvents() {
   bindWindowGestures(api, reportError);
   $('brand').addEventListener('click', () => { followToday = true; selectedDate = anchorDate = today; clearFilters(); setView('day'); });
   $('collapse-button').addEventListener('click', () => api.collapse().catch(reportError));
-  $('settings-open').addEventListener('click', () => { message('settings-message', '更改会自动保存'); openDialog('settings-dialog'); });
+  $('settings-open').addEventListener('click', () => openSettings());
+  $('summary-open').addEventListener('click', () => summary.show());
   $('taxonomy-open').addEventListener('click', () => { popovers.close(); manager.open(); });
   $('composer-manage-tags').addEventListener('click', () => { popovers.close(); manager.open('tags'); });
   $('tag-filter-trigger').addEventListener('click', () => popovers.open('tag-filter-popover', $('tag-filter-trigger')));
@@ -970,9 +982,10 @@ async function boot() {
   api.onWindowChange(value => { if (!ready) pendingWindow = value; else renderWindow(value); });
   api.onAction(action => { if (!ready) earlyActions.push(action); else handleAction(action); });
   const initial = await api.getState();
+  aiSettings = await api.getAiSettings().catch(() => null);
   state = pendingState ?? initial.state;
   dataSignature = JSON.stringify([state.tasks, state.categories, state.tags]);
-  taskIndex = new Map(state.tasks.map(task => [task.id, task]));
+  buildIndexes();
   view = state.settings.calendarView;
   applyTheme(state.settings.themePreset);
   info = initial.info;
@@ -993,6 +1006,14 @@ async function boot() {
       else toast(created ? '任务已添加' : '修改已保存');
     },
     onDeleted: deletionToast,
+  });
+  aiForm = new AiSettingsForm({ api, onChange: settings => { aiSettings = settings; summary.render(); } });
+  aiForm.load(aiSettings);
+  summary = new SummaryDialog({
+    api, getState: () => state, getToday: () => today, getSettings: () => aiSettings, onSettings: settings => { aiSettings = settings; aiForm.settings = settings; },
+    // Summaries start from the period the calendar shows.
+    getViewRange: () => CALENDAR_VIEWS.includes(view) ? viewRange(view, view === 'day' ? selectedDate : anchorDate) : presetRange('week', today),
+    openDialog, openSettings: () => openSettings(true), onResize: positionDialogs,
   });
   motion = new SidebarMotion(api, { getStyle: () => settingsDraft?.motionStyle ?? state.settings.motionStyle, onSettled: value => {
     if (value.expanded && pendingFocus) { pendingFocus = false; $('task-title').focus(); }

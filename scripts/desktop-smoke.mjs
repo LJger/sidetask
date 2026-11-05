@@ -9,6 +9,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { emptyState, createTask, localDate } from '../src/domain.mjs';
 import { checkNativeFrames } from './native-frame-checks.mjs';
+import { checkNativeAi } from './native-ai-checks.mjs';
 
 if (process.platform !== 'win32') throw new Error('原生桌面测试需在 Windows 运行；浏览器测试请使用 npm run test:ui。');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -281,6 +282,8 @@ try {
   assert.deepEqual(recurrence.restored,recurrence.before);
   assert.equal(recurrence.count,28);
   console.log('Native concurrent transactions, failed-save recovery and recurrence undo passed');
+  const aiSettings=await checkNativeAi({directory,run:(fn,...args)=>driver.execute(fn,...args)});
+  console.log('Native AI settings, streaming, errors and stopping passed');
   if (process.env.SIDETASK_TEST_FILE_DIALOGS==='1') {
     const file=path.join(directory,'exported-backup.json');
     await click('#settings-open');
@@ -313,6 +316,7 @@ try {
   await visibleHandle();
   assert.equal((await state()).state.tasks[0].id,saved.id);
   assert.ok((await state()).state.tasks.find(task=>task.id==='missed-native').reminderSentKey);
+  assert.deepEqual(await driver.execute(()=>window.sideTask.getAiSettings()),aiSettings);
   await clickHandle(); await waitPhase('expanded');
   await stopApp();
   await connect(['--hidden']);

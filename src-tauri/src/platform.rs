@@ -6,24 +6,32 @@ use sidetask_core::{
 };
 use std::{
     collections::HashMap,
+    ffi::c_void,
     path::{Path, PathBuf},
-    sync::mpsc::Sender,
+    sync::{mpsc::Sender, OnceLock},
 };
 use tauri::WebviewWindow;
 use windows::{
-    core::{w, IInspectable, BOOL, HSTRING},
+    core::{w, IInspectable, BOOL, HSTRING, PCWSTR, PWSTR},
     Data::Xml::Dom::XmlDocument,
     Foundation::TypedEventHandler,
     Win32::{
         Foundation::{
-            GetLastError, SetLastError, ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM,
+            GetLastError, LocalFree, SetLastError, ERROR_SUCCESS, HLOCAL, HWND, LPARAM, LRESULT,
+            POINT, RECT, WPARAM,
         },
         Graphics::Gdi::{
-            CreateRectRgn, DeleteObject, EnumDisplayMonitors, GetMonitorInfoW, SetWindowRgn, HDC,
-            HGDIOBJ, HMONITOR, MONITORINFO, MONITORINFOEXW,
+            CreateRectRgn, DeleteObject, EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow,
+            SetWindowRgn, HDC, HGDIOBJ, HMONITOR, MONITORINFO, MONITORINFOEXW,
+            MONITOR_DEFAULTTONULL,
+        },
+        Networking::WinHttp::*,
+        Security::Cryptography::{
+            CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
         },
         System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED},
         UI::{
+            Accessibility::{SetWinEventHook, HWINEVENTHOOK},
             HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
             Shell::{
                 DefSubclassProc, RemoveWindowSubclass, SetCurrentProcessExplicitAppUserModelID,
@@ -121,7 +129,6 @@ fn apply_update(window: &WebviewWindow, update: &NativeUpdate) -> Result<bool> {
 }
 
 pub fn legacy_instance_running() -> bool {
-    use windows::core::PWSTR;
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
@@ -428,6 +435,71 @@ pub fn install_hook(window: &WebviewWindow, sender: Sender<Op>) -> Result<()> {
     apply_sidebar_style(handle)
 }
 
+/// Where the foreground hook reports; WinEvent callbacks carry no context.
+static FOREGROUND: OnceLock<(isize, Sender<Op>)> = OnceLock::new();
+
+/// Whether a window covers its whole monitor, as videos, games and slide
+/// shows do. Maximized windows leave the taskbar and do not count.
+fn fills_monitor(hwnd: HWND) -> bool {
+    unsafe {
+        let mut window = RECT::default();
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+        !IsZoomed(hwnd).as_bool()
+            && !monitor.is_invalid()
+            && GetWindowRect(hwnd, &mut window).is_ok()
+            && GetMonitorInfoW(monitor, &mut info).as_bool()
+            && window.left <= info.rcMonitor.left
+            && window.top <= info.rcMonitor.top
+            && window.right >= info.rcMonitor.right
+            && window.bottom >= info.rcMonitor.bottom
+    }
+}
+
+/// Reports when another application comes to the foreground. A topmost
+/// window placed later sits above the docked handle, so the backend restores
+/// the handle's place unless the new window is full screen.
+pub fn watch_foreground(window: &WebviewWindow, sender: Sender<Op>) -> Result<()> {
+    unsafe extern "system" fn callback(
+        _: HWINEVENTHOOK,
+        _: u32,
+        hwnd: HWND,
+        _: i32,
+        _: i32,
+        _: u32,
+        _: u32,
+    ) {
+        if let Some((own, sender)) = FOREGROUND.get() {
+            if !hwnd.is_invalid() && hwnd.0 as isize != *own && !fills_monitor(hwnd) {
+                let _ = sender.send(Op::Foreground);
+            }
+        }
+    }
+    let handle = window.hwnd().map_err(|e| e.to_string())?;
+    FOREGROUND
+        .set((handle.0 as isize, sender))
+        .map_err(|_| "前台窗口监听已启用。")?;
+    // Out-of-context events arrive through this thread's message loop.
+    let hook = unsafe {
+        SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(callback),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        )
+    };
+    if hook.is_invalid() {
+        return Err("无法监听前台窗口变化。".into());
+    }
+    Ok(())
+}
+
 pub fn data_directory() -> Result<PathBuf> {
     if let Some(path) = std::env::var_os("SIDETASK_USER_DATA") {
         return Ok(PathBuf::from(path));
@@ -474,6 +546,237 @@ pub fn init_identity() -> Result<()> {
             .map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// Encrypts data for the current Windows account (DPAPI).
+pub fn protect(data: &[u8]) -> Result<Vec<u8>> {
+    crypt(data, true)
+}
+
+pub fn unprotect(data: &[u8]) -> Result<Vec<u8>> {
+    crypt(data, false)
+}
+
+fn crypt(data: &[u8], protect: bool) -> Result<Vec<u8>> {
+    let input = CRYPT_INTEGER_BLOB {
+        cbData: u32::try_from(data.len()).map_err(|e| e.to_string())?,
+        pbData: data.as_ptr().cast_mut(),
+    };
+    let mut output = CRYPT_INTEGER_BLOB::default();
+    unsafe {
+        if protect {
+            CryptProtectData(
+                &input,
+                w!("SideTask"),
+                None,
+                None,
+                None,
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        } else {
+            CryptUnprotectData(
+                &input,
+                None,
+                None,
+                None,
+                None,
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        }
+        .map_err(|e| e.to_string())?;
+        let bytes = std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec();
+        let _ = LocalFree(Some(HLOCAL(output.pbData.cast())));
+        Ok(bytes)
+    }
+}
+
+/// A WinHTTP handle, closed when dropped.
+struct Internet(*mut c_void);
+
+impl Internet {
+    fn new(handle: *mut c_void) -> Result<Self> {
+        if handle.is_null() {
+            return Err(connect_error(&windows::core::Error::from_win32()));
+        }
+        Ok(Self(handle))
+    }
+}
+
+impl Drop for Internet {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = WinHttpCloseHandle(self.0);
+        }
+    }
+}
+
+fn win32_code(error: &windows::core::Error) -> u32 {
+    let code = error.code().0 as u32;
+    if code & 0xFFFF_0000 == 0x8007_0000 {
+        code & 0xFFFF
+    } else {
+        code
+    }
+}
+
+fn connect_error(error: &windows::core::Error) -> String {
+    match win32_code(error) {
+        ERROR_WINHTTP_TIMEOUT => "连接 AI 接口超时。".into(),
+        ERROR_WINHTTP_NAME_NOT_RESOLVED => "找不到 AI 接口的服务器，请检查地址和网络。".into(),
+        ERROR_WINHTTP_CANNOT_CONNECT | ERROR_WINHTTP_CONNECTION_ERROR => {
+            "无法连接 AI 接口，请检查网络或代理。".into()
+        }
+        ERROR_WINHTTP_SECURE_FAILURE => "无法建立安全连接，请检查证书或系统时间。".into(),
+        ERROR_WINHTTP_INVALID_URL | ERROR_WINHTTP_UNRECOGNIZED_SCHEME => {
+            "接口地址格式不正确。".into()
+        }
+        code => format!("无法连接 AI 接口（错误 {code}）。"),
+    }
+}
+
+fn read_error(error: &windows::core::Error) -> String {
+    if win32_code(error) == ERROR_WINHTTP_TIMEOUT {
+        "AI 接口响应超时，请重试。".into()
+    } else {
+        "AI 接口连接中断，请重试。".into()
+    }
+}
+
+/// A blocking HTTP response read on the calling thread. WinHTTP follows the
+/// system proxy settings, so the endpoint is reached the way a browser would.
+pub struct HttpResponse {
+    // Fields drop in order: the request closes before its connection and session.
+    request: Internet,
+    _connection: Internet,
+    _session: Internet,
+    pub status: u16,
+}
+
+impl HttpResponse {
+    pub fn post(url: &str, headers: &str, body: &[u8]) -> Result<Self> {
+        let wide: Vec<u16> = url.encode_utf16().collect();
+        // Null pointers with nonzero lengths ask for positions inside `wide`.
+        let mut parts = URL_COMPONENTS {
+            dwStructSize: std::mem::size_of::<URL_COMPONENTS>() as u32,
+            dwSchemeLength: u32::MAX,
+            dwHostNameLength: u32::MAX,
+            dwUrlPathLength: u32::MAX,
+            dwExtraInfoLength: u32::MAX,
+            ..Default::default()
+        };
+        unsafe { WinHttpCrackUrl(&wide, 0, &mut parts) }.map_err(|_| "接口地址格式不正确。")?;
+        let piece = |text: PWSTR, length: u32| -> Vec<u16> {
+            if text.is_null() || length == 0 {
+                return vec![];
+            }
+            unsafe { std::slice::from_raw_parts(text.0, length as usize) }.to_vec()
+        };
+        let mut host = piece(parts.lpszHostName, parts.dwHostNameLength);
+        if host.is_empty() {
+            return Err("接口地址格式不正确。".into());
+        }
+        host.push(0);
+        let mut object = piece(parts.lpszUrlPath, parts.dwUrlPathLength);
+        if object.is_empty() {
+            object.push(u16::from(b'/'));
+        }
+        object.extend(piece(parts.lpszExtraInfo, parts.dwExtraInfoLength));
+        object.push(0);
+        let session = Internet::new(unsafe {
+            WinHttpOpen(
+                w!("SideTask"),
+                WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                PCWSTR::null(),
+                PCWSTR::null(),
+                0,
+            )
+        })?;
+        // Reasoning models may think for minutes before their first token.
+        unsafe { WinHttpSetTimeouts(session.0, 15_000, 15_000, 30_000, 180_000) }
+            .map_err(|e| connect_error(&e))?;
+        let connection = Internet::new(unsafe {
+            WinHttpConnect(session.0, PCWSTR(host.as_ptr()), parts.nPort, 0)
+        })?;
+        let flags = if parts.nScheme == WINHTTP_INTERNET_SCHEME_HTTPS {
+            WINHTTP_FLAG_SECURE
+        } else {
+            WINHTTP_OPEN_REQUEST_FLAGS(0)
+        };
+        let request = Internet::new(unsafe {
+            WinHttpOpenRequest(
+                connection.0,
+                w!("POST"),
+                PCWSTR(object.as_ptr()),
+                PCWSTR::null(),
+                PCWSTR::null(),
+                std::ptr::null(),
+                flags,
+            )
+        })?;
+        let headers: Vec<u16> = headers.encode_utf16().collect();
+        let length = u32::try_from(body.len()).map_err(|_| "请求内容过多，请缩短时间范围。")?;
+        unsafe {
+            WinHttpSendRequest(
+                request.0,
+                Some(&headers),
+                Some(body.as_ptr().cast()),
+                length,
+                length,
+                0,
+            )
+        }
+        .map_err(|e| connect_error(&e))?;
+        unsafe { WinHttpReceiveResponse(request.0, std::ptr::null_mut()) }.map_err(|e| {
+            if win32_code(&e) == ERROR_WINHTTP_TIMEOUT {
+                "AI 接口响应超时，请重试。".into()
+            } else {
+                connect_error(&e)
+            }
+        })?;
+        let mut status = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        unsafe {
+            WinHttpQueryHeaders(
+                request.0,
+                WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                PCWSTR::null(),
+                Some((&mut status as *mut u32).cast()),
+                &mut size,
+                std::ptr::null_mut(),
+            )
+        }
+        .map_err(|_| "AI 接口返回了无法识别的数据。")?;
+        Ok(Self {
+            request,
+            _connection: connection,
+            _session: session,
+            status: u16::try_from(status).unwrap_or_default(),
+        })
+    }
+
+    /// Reads the next part of the body; zero bytes means the body has ended.
+    pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize> {
+        let mut available = 0u32;
+        unsafe { WinHttpQueryDataAvailable(self.request.0, &mut available) }
+            .map_err(|e| read_error(&e))?;
+        if available == 0 {
+            return Ok(0);
+        }
+        let wanted = buffer.len().min(available as usize) as u32;
+        let mut read = 0u32;
+        unsafe {
+            WinHttpReadData(
+                self.request.0,
+                buffer.as_mut_ptr().cast(),
+                wanted,
+                &mut read,
+            )
+        }
+        .map_err(|e| read_error(&e))?;
+        Ok(read as usize)
+    }
 }
 
 struct Notice {

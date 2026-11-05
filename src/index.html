@@ -37,7 +37,7 @@
       <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h9a6 6 0 0 1 0 12"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6m4-6v6"/></symbol>
       <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h5"/></symbol>
-    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M4 11V9a2 2 0 0 1 2-2h14M8 21l-4-4 4-4m12 0v2a2 2 0 0 1-2 2H4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="m3 6 1 1 2-3m3 2h12M3 12h3m3 0h12M3 18h3m3 0h12"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L12 12M9 4H4v16h16v-5"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol></defs>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M4 11V9a2 2 0 0 1 2-2h14M8 21l-4-4 4-4m12 0v2a2 2 0 0 1-2 2H4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="m3 6 1 1 2-3m3 2h12M3 12h3m3 0h12M3 18h3m3 0h12"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L12 12M9 4H4v16h16v-5"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z"/><path d="M18.5 16v4.5m-2.25-2.25h4.5"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol></defs>
   </svg>
   <main class="shell" id="shell" aria-label="侧记任务管理">
     <button class="edge-handle" id="edge-handle" aria-label="收起侧记" aria-expanded="true" aria-controls="panel" title="收起侧记">
@@ -55,6 +55,7 @@
             <nav class="header-actions" aria-label="侧栏操作">
               <span class="save-indicator" id="save-indicator" data-status="saved" role="status" title="已保存到本机"><span class="status-dot"></span><span class="sr-only" id="save-label">已保存到本机</span></span>
               <button class="icon-button" id="search-toggle" title="搜索任务（Ctrl+F）" aria-label="搜索任务" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button>
+              <button class="icon-button" id="summary-open" title="AI 总结" aria-label="AI 总结"><svg class="icon"><use href="#i-sparkle"/></svg></button>
               <button class="icon-button" id="settings-open" title="设置" aria-label="打开设置"><svg class="icon"><use href="#i-settings"/></svg></button>
               <button class="icon-button" id="collapse-button" title="收起侧栏（Esc）" aria-label="收起侧栏"><svg class="icon dock-chevron"><use href="#i-right"/></svg></button>
             </nav>
@@ -178,14 +179,45 @@
         <div class="setting-row window-settings"><p class="field-help">拖动标题栏可移动窗口；切换到其他窗口后，自动收起到最近的桌面边缘。</p><button id="reset-placement" class="secondary-button">重置窗口位置</button></div>
       </div>
     </section>
+    <section class="settings-group ai-section" aria-labelledby="ai-heading"><h3 id="ai-heading">AI 总结</h3>
+      <form class="settings-card" id="ai-form" autocomplete="off" novalidate>
+        <p>支持 OpenAI 兼容接口，例如 OpenAI、DeepSeek、通义千问或本地 Ollama。</p>
+        <label class="field-label" for="ai-base-url">接口地址</label>
+        <input class="field-input" id="ai-base-url" inputmode="url" maxlength="500" placeholder="https://api.openai.com/v1" spellcheck="false">
+        <label class="field-label" for="ai-model">模型</label>
+        <input class="field-input" id="ai-model" maxlength="200" placeholder="例如 gpt-4o-mini" spellcheck="false">
+        <label class="field-label" for="ai-key">API Key<span id="ai-key-status">未设置</span></label>
+        <div class="ai-key-row"><input class="field-input" id="ai-key" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false"><button class="text-button" id="ai-key-clear" type="button" hidden>清除</button></div>
+        <p class="ai-help">Key 加密保存在本机，不会写入备份。</p>
+        <div class="ai-actions"><p class="form-message" id="ai-message" role="status"></p><button class="primary-button compact" id="ai-save" type="submit">保存</button></div>
+      </form>
+    </section>
     <section class="settings-group data-section" aria-labelledby="data-heading"><h3 id="data-heading">数据与备份</h3>
       <div class="settings-card"><p>备份可以带到另一台电脑。导入后合并任务、分类与标签，保留本机外观和窗口设置。</p><div class="data-actions"><button class="secondary-button" id="export-data"><svg class="icon"><use href="#i-download"/></svg>导出备份</button><button class="secondary-button" id="import-data"><svg class="icon"><use href="#i-upload"/></svg>导入备份</button></div><button class="text-button data-folder" id="data-folder"><svg class="icon"><use href="#i-folder"/></svg>打开数据文件夹<svg class="icon tiny"><use href="#i-right"/></svg></button></div>
     </section>
     <p class="form-message settings-message" id="settings-message" role="status">更改会自动保存</p>
     <p class="settings-note">提醒在程序运行时生效。收起到托盘后仍可提醒；错过的提醒在下次启动时汇总。</p>
-    <div class="settings-footer"><span>侧记 SideTask <span id="app-version">1.4.1</span></span><span>本地 · 无需登录</span></div>
+    <div class="settings-footer"><span>侧记 SideTask <span id="app-version">1.5.0</span></span><span>本地 · 无需登录</span></div>
   </dialog>
   <dialog class="app-dialog" id="preview-dialog" aria-labelledby="preview-heading"><div class="dialog-heading"><h2 id="preview-heading">重复计划预览</h2><button class="icon-button" data-close="preview-dialog" aria-label="关闭预览"><svg class="icon"><use href="#i-close"/></svg></button></div><h3 id="preview-title"></h3><p id="preview-date"></p><p class="field-help" id="preview-rule"></p><p class="field-help">这是预计安排。完成当前任务后才会生成下一次，预览不会发送提醒。</p><button id="preview-edit" class="primary-button">编辑当前任务</button></dialog>
+  <dialog class="app-dialog summary-dialog" id="summary-dialog" aria-labelledby="summary-heading">
+    <div class="summary-layout">
+      <div class="dialog-heading"><h2 id="summary-heading">AI 总结</h2><button class="icon-button" data-close="summary-dialog" aria-label="关闭 AI 总结"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="summary-presets" id="summary-presets" role="group" aria-label="常用时间范围"></div>
+      <div class="field-grid summary-dates">
+        <div><label class="field-label" for="summary-start">开始日期</label><div class="temporal-field"><input class="field-input" id="summary-start" type="date" min="1900-01-01" max="9999-12-31"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></div></div>
+        <div><label class="field-label" for="summary-end">结束日期</label><div class="temporal-field"><input class="field-input" id="summary-end" type="date" min="1900-01-01" max="9999-12-31"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></div></div>
+      </div>
+      <div class="summary-options"><label class="summary-option"><input id="summary-notes" type="checkbox">包含备注</label><span class="summary-scope" id="summary-scope" role="status"></span></div>
+      <details class="detail-section summary-format" id="summary-format-section"><summary><svg class="icon"><use href="#i-list"/></svg>输出格式<span id="summary-format-state">默认</span></summary><div class="detail-section-body"><label class="sr-only" for="summary-format">输出格式</label><textarea class="field-input" id="summary-format" rows="8" maxlength="4000" spellcheck="false"></textarea><div class="summary-format-actions"><p class="form-message" id="summary-format-message" role="status"></p><button class="text-button" id="summary-format-reset" type="button">恢复默认</button></div></div></details>
+      <div class="summary-setup" id="summary-setup" hidden><p>还没有配置 AI 接口。填写接口地址和模型后即可生成总结。</p><button class="secondary-button" id="summary-settings" type="button">前往设置</button></div>
+      <button class="primary-button" id="summary-run" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg><span id="summary-run-label">生成总结</span></button>
+      <p class="form-message" id="summary-message" role="status"></p>
+      <div class="summary-output" id="summary-output" role="region" aria-label="总结内容" tabindex="0" hidden></div>
+      <div class="summary-footer" id="summary-footer" hidden><span id="summary-meta"></span><button class="text-button" id="summary-copy" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>复制</button></div>
+      <p class="summary-privacy" id="summary-privacy" hidden></p>
+    </div>
+  </dialog>
   <dialog class="app-dialog day-dialog" id="day-dialog" aria-labelledby="day-heading"><div class="dialog-heading"><h2 id="day-heading">当日任务</h2><button class="icon-button" data-close="day-dialog" aria-label="关闭当日清单"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="day-tasks"></div></dialog>
 </body>
 </html>

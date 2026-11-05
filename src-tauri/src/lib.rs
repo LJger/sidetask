@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod diagnostics;
 pub mod domain;
 pub mod geometry;
