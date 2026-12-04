@@ -695,3 +695,69 @@ fn redundant_display_notifications_do_not_cancel_window_motion() {
     window.update_monitors(window.monitors.clone());
     assert_eq!(window.snapshot(), before);
 }
+
+#[test]
+fn startup_view_title_limit_month_scope_and_reorder_persist() {
+    let settings = validate_settings(
+        &json!({
+            "startupView": "all",
+            "calendarView": "week",
+            "allCompletedScope": "month",
+            "taskSort": "manual",
+            "titleMaxLength": 240
+        }),
+        &Settings::default(),
+    )
+    .unwrap();
+    assert_eq!(effective_startup_view(&settings), "all");
+    assert_eq!(
+        window_layout_for_view(effective_startup_view(&settings)),
+        "list"
+    );
+    let last_settings = validate_settings(&json!({ "startupView": "last" }), &settings).unwrap();
+    assert_eq!(effective_startup_view(&last_settings), "week");
+    assert_eq!(
+        window_layout_for_view(effective_startup_view(&last_settings)),
+        "week"
+    );
+
+    for invalid in [
+        json!({"startupView": "overdue"}),
+        json!({"allCompletedScope": "year"}),
+        json!({"taskSort": "random"}),
+        json!({"titleMaxLength": 19}),
+        json!({"titleMaxLength": 501}),
+        json!({"titleMaxLength": 160.5}),
+    ] {
+        assert!(validate_settings(&invalid, &Settings::default()).is_err());
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = TaskStore::open(temp.path()).unwrap();
+    let widen = json!({"patch": {"titleMaxLength": 220}});
+    store.transact("settings:set", widen, now()).unwrap();
+    let long_task = add(&mut store, json!({"title": "长".repeat(200)}));
+    let narrow = json!({"patch": {"titleMaxLength": 40}});
+    store.transact("settings:set", narrow, now()).unwrap();
+    let too_long = json!({"input": {"title": "超".repeat(41)}});
+    assert!(store.transact("task:add", too_long, now()).is_err());
+    let note_patch = json!({"id": long_task["id"], "patch": {"notes": "改备注不受调小上限影响"}});
+    store.transact("task:update", note_patch, now()).unwrap();
+    let second = add(&mut store, json!({"title": "第二项"}));
+    let reorder = json!({"orderedIds": [second["id"], long_task["id"]], "setManualSort": true});
+    store.transact("task:reorder", reorder, now()).unwrap();
+    let reopened = TaskStore::open(temp.path()).unwrap();
+    assert_eq!(reopened.snapshot().settings.task_sort, "manual");
+    assert_eq!(reopened.snapshot().settings.title_max_length, 40);
+    let order = |id: &str| {
+        reopened
+            .snapshot()
+            .tasks
+            .iter()
+            .find(|t| t.id == id)
+            .unwrap()
+            .sort_order
+    };
+    assert_eq!(order(second["id"].as_str().unwrap()), Some(0));
+    assert_eq!(order(long_task["id"].as_str().unwrap()), Some(1));
+}

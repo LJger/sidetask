@@ -82,10 +82,48 @@ pub fn apply_command(
     match kind {
         "task:add" => {
             capacity(state)?;
-            let task = create_task(&args["input"], now, new_id())?;
+            let task = create_task_with_limit(
+                &args["input"],
+                now,
+                new_id(),
+                state.settings.title_max_length,
+            )?;
             assert_references(&task, state)?;
             state.tasks.push(task.clone());
             Ok(result(task))
+        }
+        "task:reorder" => {
+            let ids = args["orderedIds"].as_array().ok_or("排序参数无效。")?;
+            if ids.is_empty() || ids.len() > MAX_TASKS {
+                return Err("排序参数无效。".into());
+            }
+            let set_manual = match args.get("setManualSort") {
+                None | Some(Value::Null) => false,
+                Some(Value::Bool(value)) => *value,
+                Some(_) => return Err("排序参数无效。".into()),
+            };
+            let mut positions = HashMap::with_capacity(ids.len());
+            let mut ordered = Vec::with_capacity(ids.len());
+            for (index, raw_id) in ids.iter().enumerate() {
+                let id = raw_id.as_str().ok_or("排序参数无效。")?;
+                if positions.contains_key(id) {
+                    return Err("排序参数无效。".into());
+                }
+                task_index(state, id)?;
+                positions.insert(id.to_owned(), index as i64);
+                ordered.push(id.to_owned());
+            }
+            for task in &mut state.tasks {
+                if let Some(order) = positions.get(&task.id) {
+                    task.sort_order = Some(*order);
+                }
+            }
+            if set_manual {
+                state.settings.task_sort = "manual".into();
+            }
+            Ok(result(
+                json!({ "orderedIds": ordered, "taskSort": state.settings.task_sort }),
+            ))
         }
         "task:update" => {
             let id = text(args, "id")?;
@@ -104,7 +142,12 @@ pub fn apply_command(
             {
                 return Ok(result(before));
             }
-            let task = patch_task(&before, &args["patch"], now)?;
+            let task = patch_task_with_limit(
+                &before,
+                &args["patch"],
+                now,
+                state.settings.title_max_length,
+            )?;
             assert_references(&task, state)?;
             single_series(&task, state, Some(id))?;
             let completed = before.completed_at.is_none() && task.completed_at.is_some();
@@ -116,6 +159,7 @@ pub fn apply_command(
                     next.due_date = Some(day);
                     next.completed_at = None;
                     next.previous_id = Some(task.id.clone());
+                    next.sort_order = None;
                     next.reminder_sent_key = None;
                     next.created_at = now_string(now);
                     next.updated_at = now_string(now);

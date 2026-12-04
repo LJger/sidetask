@@ -585,7 +585,7 @@ impl Runtime {
                     "shortcut": "Ctrl + Shift + Space", "shortcutRegistered": self.shortcut_registered } }),
             ),
             "task:add" | "task:update" | "task:delete" | "task:restore" | "task:undo"
-            | "taxonomy:save" | "taxonomy:delete" => self.commit(command, args),
+            | "task:reorder" | "taxonomy:save" | "taxonomy:delete" => self.commit(command, args),
             "settings:set" => self.save_settings(args["patch"].clone()),
             "data:open-folder" => {
                 platform::open_folder(&self.store.directory)?;
@@ -948,9 +948,10 @@ pub fn run() {
             }
             let settings = &store.snapshot().settings;
             let expanded = !std::env::args().any(|arg| arg == "--hidden");
+            let initial_layout = window_layout_for_view(effective_startup_view(settings));
             let mut windows = WindowController::new(
                 settings.window_placement.clone(),
-                settings.calendar_view.clone(),
+                initial_layout.into(),
                 platform::monitors()?,
                 expanded,
             );

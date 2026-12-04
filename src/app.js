@@ -1,4 +1,4 @@
-import { addDays, describeDate, emptyState, formatPeriod, groupTasks, localDate, REPEAT_LABELS, selectTasks, taskCounts } from './domain.mjs';
+import { addDays, DEFAULT_TITLE_MAX_LENGTH, describeDate, emptyState, formatPeriod, groupTasks, localDate, MAX_TITLE_MAX_LENGTH, MIN_TITLE_MAX_LENGTH, REPEAT_LABELS, SAVED_VIEWS, selectTasks, taskCounts } from './domain.mjs';
 import { createBrowserBridge } from './browser-bridge.mjs';
 import { createTauriBridge } from './tauri-bridge.mjs';
 import { bindWindowGestures } from './window-gestures.mjs';
@@ -31,9 +31,10 @@ let adding = false;
 let savingSettings = false;
 let settingsDraft = null;
 let transferring = false;
-let composing = false;
+let composingTarget = null;
 let interactionActive = null;
 let dueTarget = null;
+let reordering = false;
 let ready = false;
 let pendingWindow;
 let pendingState;
@@ -55,20 +56,42 @@ function applyState(next) {
   if (next === state) return;
   const signature = JSON.stringify([next.tasks, next.categories, next.tags]);
   const changed = signature !== dataSignature;
-  const statusChanged = next.settings.showCompleted !== state.settings.showCompleted;
+  const viewSettingsChanged =
+    next.settings.showCompleted !== state.settings.showCompleted ||
+    next.settings.allCompletedScope !== state.settings.allCompletedScope ||
+    next.settings.taskSort !== state.settings.taskSort ||
+    next.settings.titleMaxLength !== state.settings.titleMaxLength;
   state = next;
   dataSignature = signature;
+  filters.sort = state.settings.taskSort;
   if (changed) buildIndexes();
-  if (changed || statusChanged) { if (renderHold) renderQueued = true; else render(); }
+  if (changed || viewSettingsChanged) { if (renderHold) renderQueued = true; else render(); }
   else renderSettings();
 }
 const selectionOptions = () => ({ ...filters, today, view, categories: state.categories, tags: state.tags });
+
+function clearComposing() {
+  if (!composingTarget) return;
+  composingTarget = null;
+  updateInteraction();
+}
+function isComposingTarget(target) {
+  if (!composingTarget) return false;
+  if (!composingTarget.isConnected || document.activeElement !== composingTarget) {
+    composingTarget = null;
+    return false;
+  }
+  return !target || composingTarget === target;
+}
 
 // A row leaving the list finishes its exit before the new state replaces it.
 let renderHold = null;
 let renderQueued = false;
 function holdRender(promise) {
-  const hold = Promise.resolve(promise).catch(() => {}).then(() => {
+  let timer;
+  const fallback = new Promise(resolve => { timer = setTimeout(resolve, 400); });
+  const hold = Promise.race([Promise.resolve(promise).catch(() => {}), fallback]).then(() => {
+    clearTimeout(timer);
     if (renderHold !== hold) return;
     renderHold = null;
     if (renderQueued) { renderQueued = false; render(); }
@@ -129,7 +152,7 @@ function positionDialogs() {
 
 function updateInteraction() {
   if (!api) return;
-  const active = Boolean(pendingMutations || adding || savingSettings || transferring || editor?.dirty || editor?.busy || composing || popovers?.active || document.querySelector('dialog[open]') || $('task-title').value.trim());
+  const active = Boolean(pendingMutations || adding || savingSettings || transferring || reordering || editor?.dirty || editor?.busy || isComposingTarget() || popovers?.active || document.querySelector('dialog[open]') || $('task-title').value.trim());
   if (active !== interactionActive) {
     interactionActive = active;
     api.setInteractionActive(active).catch(() => {});
@@ -152,6 +175,7 @@ function openSettings(focusAi = false) {
 
 function renderWindow(value) {
   if (!value.expanded) {
+    cancelTaskDrag();
     popovers?.close();
     $$('dialog[open]').forEach(dialog => dialog.close());
   }
@@ -170,9 +194,9 @@ function setView(next) {
   if (editor?.isOpen) { editor.leave(() => { editor.close(); setView(next); }); return; }
   slideDirection = Math.sign(VIEW_ORDER.indexOf(next) - VIEW_ORDER.indexOf(view));
   view = next;
-  if (CALENDAR_VIEWS.includes(view)) {
-    anchorDate = selectedDate;
-    if (state.settings.calendarView !== view) void api.setSettings({ calendarView: view }).catch(reportError);
+  if (CALENDAR_VIEWS.includes(view)) anchorDate = selectedDate;
+  if (SAVED_VIEWS.includes(view) && state.settings.calendarView !== view) {
+    void api.setSettings({ calendarView: view }).catch(reportError);
   }
   popovers?.close();
   void api.setLayout(CALENDAR_VIEWS.includes(view) ? view : 'list').catch(reportError);
@@ -205,11 +229,16 @@ function resetComposer() {
   composer.priority = 'normal';
   syncComposerDate(); inheritFilters();
 }
+function allCompletedMonth() {
+  return state.settings.allCompletedScope === 'month' ? today.slice(0, 7) : null;
+}
 function matchingTasks() {
   const global = !$('search-box').hidden && searchScope === 'all';
+  const completedMonth = !global && view === 'all' ? allCompletedMonth() : null;
   return selectTasks(state.tasks, { ...selectionOptions(),
     view: !global && view === 'completed' ? 'completed' : 'all',
     includeCompleted: state.settings.showCompleted && (global || view !== 'overdue'),
+    completedMonth,
   });
 }
 function visibleTasks() {
@@ -245,7 +274,7 @@ function renderDayDialog() {
   $('day-heading').textContent = dayDialogDate + ' 的安排';
   const tasks = matchingTasks().filter(task => task.dueDate === dayDialogDate);
   const previews = visiblePreviews().filter(item => item.date === dayDialogDate);
-  $('day-tasks').replaceChildren(...tasks.slice(0, renderLimit).map(taskRow), ...previews.slice(0, renderLimit).map(previewRow));
+  $('day-tasks').replaceChildren(...tasks.slice(0, renderLimit).map(task => taskRow(task, false)), ...previews.slice(0, renderLimit).map(previewRow));
   if (tasks.length > renderLimit || previews.length > renderLimit) $('day-tasks').append(button('显示更多', 'text-button', () => { renderLimit += 100; renderDayDialog(); }));
 }
 function openDay(date) { dayDialogDate = date; openDialog('day-dialog'); renderDayDialog(); }
@@ -430,7 +459,184 @@ function taskMenu(task, trigger) {
   popovers.open('task-menu', trigger);
 }
 
-function taskRow(task) {
+function taskGroupKey(task) {
+  if (task.completedAt) return 'completed';
+  if (!task.dueDate) return 'unscheduled';
+  if (task.dueDate < today) return 'overdue';
+  if (task.dueDate === today) return 'today';
+  return 'date:' + task.dueDate;
+}
+
+function buildGroupOrder(movedId, visibleIds, fromIndex, targetIndex) {
+  const movedTask = getTask(movedId);
+  if (!movedTask) return null;
+  const nextVisible = [...visibleIds];
+  nextVisible.splice(targetIndex, 0, nextVisible.splice(fromIndex, 1)[0]);
+  const key = taskGroupKey(movedTask);
+  const fullGroup = selectTasks(state.tasks, { view: 'all', today, sort: filters.sort, includeCompleted: false })
+    .filter(task => taskGroupKey(task) === key)
+    .map(task => task.id);
+  const remaining = fullGroup.filter(id => id !== movedId);
+  let insertAt = remaining.length;
+  if (targetIndex === 0) {
+    const afterId = nextVisible[1];
+    const index = afterId ? remaining.indexOf(afterId) : 0;
+    insertAt = index >= 0 ? index : 0;
+  } else {
+    const beforeId = nextVisible[targetIndex - 1];
+    const index = beforeId ? remaining.indexOf(beforeId) : -1;
+    insertAt = index >= 0 ? index + 1 : remaining.length;
+  }
+  remaining.splice(insertAt, 0, movedId);
+  return remaining;
+}
+
+async function commitReorder(orderedIds) {
+  if (!orderedIds?.length) return;
+  try {
+    await mutate(() => api.reorderTasks(orderedIds, true));
+  } catch { /* Error already reported by mutate(). */ }
+}
+
+let activeDrag = null;
+function cancelTaskDrag() {
+  if (!activeDrag) return;
+  const drag = activeDrag;
+  activeDrag = null;
+  drag.cleanup?.();
+  if (drag.scrollFrame) cancelAnimationFrame(drag.scrollFrame);
+  if (drag.handle.hasPointerCapture(drag.pointerId)) drag.handle.releasePointerCapture(drag.pointerId);
+  $('task-list').classList.remove('is-reordering');
+  for (const item of drag.items) {
+    item.node.classList.remove('is-dragging');
+    item.node.style.transform = '';
+  }
+  reordering = false;
+  updateInteraction();
+}
+
+function startTaskDrag(event, handle, row) {
+  if (event.button !== 0 || !event.isPrimary || activeDrag || pendingMutations) return;
+  const group = row.closest('.task-group');
+  if (!group) return;
+  const rows = [...group.querySelectorAll(':scope > .task-row:not(.is-completed)')];
+  const fromIndex = rows.indexOf(row);
+  if (fromIndex < 0 || rows.length < 2) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const scroll = $('task-scroll');
+  const items = rows.map(node => {
+    const rect = node.getBoundingClientRect();
+    return { node, id: node.dataset.taskId, top: rect.top + scroll.scrollTop, height: rect.height };
+  });
+  const marginBottom = parseFloat(getComputedStyle(row).marginBottom) || 0;
+  const slotHeight = items[fromIndex].height + marginBottom;
+  const minDy = items[0].top - items[fromIndex].top;
+  const last = items[items.length - 1];
+  const maxDy = (last.top + last.height) - (items[fromIndex].top + items[fromIndex].height);
+  const startContentY = event.clientY + scroll.scrollTop;
+  const drag = {
+    handle, pointerId: event.pointerId, items, fromIndex, targetIndex: fromIndex,
+    slotHeight, minDy, maxDy, startContentY, lastClientY: event.clientY,
+    moved: false, scrollFrame: 0,
+  };
+  activeDrag = drag;
+  reordering = true;
+  updateInteraction();
+  handle.setPointerCapture(event.pointerId);
+  $('task-list').classList.add('is-reordering');
+  row.classList.add('is-dragging');
+
+  const updatePositions = clientY => {
+    drag.lastClientY = clientY;
+    const rawDy = (clientY + scroll.scrollTop) - drag.startContentY;
+    if (!drag.moved && Math.abs(rawDy) > 3) drag.moved = true;
+    const dy = Math.max(drag.minDy, Math.min(drag.maxDy, rawDy));
+    const dragged = drag.items[drag.fromIndex];
+    dragged.node.style.transform = 'translateY(' + dy + 'px)';
+    const draggedTop = dragged.top + dy;
+    const draggedBottom = draggedTop + dragged.height;
+    let target = drag.fromIndex;
+    if (dy > 0) {
+      while (target < drag.items.length - 1) {
+        const next = drag.items[target + 1];
+        if (draggedBottom > next.top + next.height / 2) target++;
+        else break;
+      }
+    } else if (dy < 0) {
+      while (target > 0) {
+        const prev = drag.items[target - 1];
+        if (draggedTop < prev.top + prev.height / 2) target--;
+        else break;
+      }
+    }
+    drag.targetIndex = target;
+    for (let index = 0; index < drag.items.length; index++) {
+      if (index === drag.fromIndex) continue;
+      let shift = 0;
+      if (drag.fromIndex < target && index > drag.fromIndex && index <= target) shift = -drag.slotHeight;
+      else if (drag.fromIndex > target && index >= target && index < drag.fromIndex) shift = drag.slotHeight;
+      drag.items[index].node.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+    }
+  };
+
+  const stepScroll = () => {
+    if (activeDrag !== drag) return;
+    const rect = scroll.getBoundingClientRect();
+    const edge = 44;
+    let delta = 0;
+    if (drag.lastClientY < rect.top + edge) delta = -Math.ceil((rect.top + edge - drag.lastClientY) / 4);
+    else if (drag.lastClientY > rect.bottom - edge) delta = Math.ceil((drag.lastClientY - (rect.bottom - edge)) / 4);
+    if (delta) {
+      const before = scroll.scrollTop;
+      scroll.scrollTop += delta;
+      if (scroll.scrollTop !== before) updatePositions(drag.lastClientY);
+    }
+    drag.scrollFrame = requestAnimationFrame(stepScroll);
+  };
+  drag.scrollFrame = requestAnimationFrame(stepScroll);
+
+  const onMove = moveEvent => {
+    if (activeDrag !== drag || moveEvent.pointerId !== drag.pointerId) return;
+    moveEvent.preventDefault();
+    updatePositions(moveEvent.clientY);
+  };
+  const cleanupListeners = () => {
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('blur', onCancel);
+  };
+  drag.cleanup = cleanupListeners;
+  const onCancel = () => { cancelTaskDrag(); };
+  const onUp = upEvent => {
+    if (activeDrag !== drag || upEvent.pointerId !== drag.pointerId) return;
+    updatePositions(upEvent.clientY);
+    const { fromIndex: from, targetIndex: to, items: list } = drag;
+    cancelTaskDrag();
+    if (from !== to) {
+      const orderedIds = buildGroupOrder(list[from].id, list.map(item => item.id), from, to);
+      void commitReorder(orderedIds);
+    }
+  };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onCancel);
+  window.addEventListener('blur', onCancel);
+}
+
+function nudgeTaskOrder(row, delta) {
+  const group = row.closest('.task-group');
+  if (!group) return;
+  const rows = [...group.querySelectorAll(':scope > .task-row:not(.is-completed)')];
+  const fromIndex = rows.indexOf(row);
+  const targetIndex = fromIndex + delta;
+  if (fromIndex < 0 || targetIndex < 0 || targetIndex >= rows.length) return;
+  const orderedIds = buildGroupOrder(row.dataset.taskId, rows.map(node => node.dataset.taskId), fromIndex, targetIndex);
+  void commitReorder(orderedIds);
+}
+
+function taskRow(task, reorderable = true) {
   const row = el('article', 'task-row' + (task.completedAt ? ' is-completed' : '') + (task.priority === 'high' ? ' is-important' : ''));
   row.dataset.taskId = task.id;
   const checkbox = button((task.completedAt ? '重新打开：' : '完成：') + task.title, 'task-checkbox', () => { void toggleTask(task); }, 'check');
@@ -499,10 +705,26 @@ function taskRow(task) {
     meta.append(overflow);
   }
   body.append(title, meta);
+  const actions = el('div', 'task-actions');
+  if (reorderable && !task.completedAt) {
+    const drag = button('按住拖动排序：' + task.title, 'icon-button task-drag', null, 'grip');
+    drag.title = '按住上下拖动调整顺序（Alt+↑/↓）';
+    drag.dataset.action = 'drag';
+    drag.dataset.taskId = task.id;
+    drag.addEventListener('pointerdown', event => startTaskDrag(event, drag, row));
+    drag.addEventListener('keydown', event => {
+      if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        event.preventDefault();
+        nudgeTaskOrder(row, event.key === 'ArrowUp' ? -1 : 1);
+      }
+    });
+    actions.append(drag);
+  }
   const more = button('更多操作：' + task.title, 'icon-button task-more', () => taskMenu(task, more), 'more');
   more.dataset.action = 'more';
   more.dataset.taskId = task.id;
-  row.append(checkbox, body, more);
+  actions.append(more);
+  row.append(checkbox, body, actions);
   // The row itself opens the editor, matching calendar cells. Controls keep
   // their own actions and text selection inside the title is left alone.
   row.addEventListener('click', event => {
@@ -551,15 +773,16 @@ function renderTasks() {
       preview: openPreview, openDay, addAt, limits: columnLimits, loadMore: date => { columnLimits.set(date, (columnLimits.get(date) ?? 50) + 50); renderTasks(); } }));
   } else {
     const shown = tasks.slice(0, renderLimit);
-    const groups = calendar ? (shown.length ? [{ label: selectedDate, tasks: shown }] : []) : groupTasks(shown, view === 'completed' ? 'completed' : 'all', today);
-    const groupCounts = new Map(groupTasks(tasks, view === 'completed' ? 'completed' : 'all', today).map(group => [group.label, group.tasks.length]));
+    const completedLabel = !global && view === 'all' && state.settings.allCompletedScope === 'month' ? '本月已完成' : '已完成';
+    const groups = calendar ? (shown.length ? [{ label: selectedDate, tasks: shown }] : []) : groupTasks(shown, view === 'completed' ? 'completed' : 'all', today, { completedLabel });
+    const groupCounts = new Map(groupTasks(tasks, view === 'completed' ? 'completed' : 'all', today, { completedLabel }).map(group => [group.label, group.tasks.length]));
     for (const group of groups) {
       const section = el('section', 'task-group');
       const title = calendar ? (selectedDate === today ? '今天' : selectedDate) : group.label;
       const heading = el('h2', 'group-heading' + (title === '逾期' ? ' overdue' : ''), title);
       const count = calendar ? tasks.length : groupCounts.get(group.label);
       heading.append(el('span', '', String(count ?? group.tasks.length)));
-      section.append(heading, ...group.tasks.map(taskRow)); fragment.append(section);
+      section.append(heading, ...group.tasks.map(task => taskRow(task, true))); fragment.append(section);
     }
     if (tasks.length > renderLimit) fragment.append(button('显示更多 · 还有 ' + (tasks.length - renderLimit) + ' 件', 'text-button load-more', () => { renderLimit += 100; renderTasks(); }));
     if (previews.length) {
@@ -605,13 +828,21 @@ function renderTagChoices(id, selected, change) {
 }
 
 function renderComposer() {
+  const limit = state.settings.titleMaxLength ?? DEFAULT_TITLE_MAX_LENGTH;
+  const titleInput = $('task-title');
+  const length = titleInput.value.length;
+  titleInput.maxLength = Math.max(limit, length);
+  const counter = $('composer-title-count');
+  counter.textContent = length + '/' + limit;
+  counter.classList.toggle('is-over', length > limit);
+  counter.classList.toggle('is-near', length <= limit && length >= Math.ceil(limit * 0.85));
   $('composer-date-label').textContent = describeDate(composer.dueDate, today).label;
   $('due-trigger').dataset.active = String(Boolean(composer.dueDate));
   $('priority-trigger').setAttribute('aria-pressed', String(composer.priority === 'high'));
   options($('composer-category'), state.categories, composer.categoryId ?? 'none', [{ value: 'none', label: '未分类' }]);
   $('composer-tags-label').textContent = composer.tagIds.length ? composer.tagIds.map(id => tagIndex.get(id)?.name).filter(Boolean).join('、') : '标签';
   $('composer-tags-trigger').dataset.active = String(composer.tagIds.length > 0);
-  $('add-task').disabled = adding || !$('task-title').value.trim();
+  $('add-task').disabled = adding || !titleInput.value.trim();
   for (const id of ['task-title', 'due-trigger', 'priority-trigger', 'composer-category', 'composer-tags-trigger', 'composer-detail']) $(id).disabled = adding;
 }
 
@@ -629,6 +860,12 @@ function renderSettings() {
   }
   $('show-completed').checked = settings.showCompleted;
   $('show-completed').disabled = savingSettings || (searchScope !== 'all' && ['completed', 'overdue'].includes(view));
+  $('setting-startup-view').value = settings.startupView;
+  $('setting-startup-view').disabled = savingSettings;
+  $('setting-all-completed-scope').value = settings.allCompletedScope;
+  $('setting-all-completed-scope').disabled = savingSettings;
+  if (document.activeElement !== $('setting-title-max')) $('setting-title-max').value = String(settings.titleMaxLength);
+  $('setting-title-max').disabled = savingSettings;
   for (const [id, key] of [['setting-pin', 'alwaysOnTop'], ['setting-collapse', 'autoCollapse'], ['setting-startup', 'launchAtLogin']]) {
     $(id).checked = settings[key];
     $(id).disabled = savingSettings || (key === 'launchAtLogin' && !info.canLaunchAtLogin);
@@ -647,7 +884,10 @@ function renderCounts() {
   const counts = taskCounts(state.tasks, today, selectionOptions());
   const pendingMatches = selectTasks(state.tasks, { ...selectionOptions(), view: 'all' });
   const displayedMatches = selectTasks(state.tasks, { ...selectionOptions(), view: 'all', includeCompleted: state.settings.showCompleted });
-  counts.all = displayedMatches.length;
+  const allMatches = state.settings.allCompletedScope === 'month'
+    ? selectTasks(state.tasks, { ...selectionOptions(), view: 'all', includeCompleted: state.settings.showCompleted, completedMonth: today.slice(0, 7) })
+    : displayedMatches;
+  counts.all = allMatches.length;
   for (const mode of CALENDAR_VIEWS) {
     const range = calendarRange(mode, mode === 'day' ? selectedDate : anchorDate);
     counts[mode] = displayedMatches.filter(task => task.dueDate && task.dueDate >= range.start && task.dueDate <= range.end).length;
@@ -783,7 +1023,12 @@ function bindEvents() {
     filters.categoryId = event.target.value === 'all' ? undefined : event.target.value === 'none' ? null : event.target.value;
     inheritFilters(); renderLimit = 100; render();
   });
-  $('sort-select').addEventListener('change', event => { filters.sort = event.target.value; render(); });
+  $('sort-select').addEventListener('change', event => {
+    const taskSort = event.target.value;
+    filters.sort = taskSort;
+    render();
+    if (state.settings.taskSort !== taskSort) void api.setSettings({ taskSort }).catch(reportError);
+  });
   $('composer-category').addEventListener('change', event => { composer.categoryId = event.target.value === 'none' ? null : event.target.value; });
   $('priority-trigger').addEventListener('click', () => { composer.priority = composer.priority === 'high' ? 'normal' : 'high'; renderComposer(); });
   $('due-trigger').addEventListener('click', () => openDate(null, $('due-trigger')));
@@ -796,14 +1041,21 @@ function bindEvents() {
   });
   $('composer-detail').addEventListener('click', () => editor.open(null, { ...composer, title: $('task-title').value }));
   $('task-title').addEventListener('input', () => { renderComposer(); updateInteraction(); });
-  document.addEventListener('compositionstart', () => { composing = true; updateInteraction(); });
-  document.addEventListener('compositionend', () => { composing = false; updateInteraction(); });
+  document.addEventListener('compositionstart', event => { composingTarget = event.target; updateInteraction(); });
+  document.addEventListener('compositionend', clearComposing);
+  document.addEventListener('compositioncancel', clearComposing);
+  document.addEventListener('focusout', event => { if (composingTarget && event.target === composingTarget) clearComposing(); });
+  document.addEventListener('pointerdown', event => { if (composingTarget && event.target !== composingTarget) clearComposing(); }, true);
+  document.addEventListener('input', event => { if (composingTarget && event.isComposing === false) clearComposing(); }, true);
+  window.addEventListener('blur', clearComposing);
   document.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && (event.isComposing || composing || event.keyCode === 229)) event.preventDefault();
+    if (composingTarget && event.isComposing === false && event.keyCode !== 229) clearComposing();
+    if (event.key === 'Enter' && (event.isComposing || event.keyCode === 229 || isComposingTarget(event.target))) event.preventDefault();
   }, true);
   $('task-form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (adding || composing || !$('task-title').value.trim()) return;
+    if (event.submitter) clearComposing();
+    if (adding || (!event.submitter && isComposingTarget($('task-title'))) || !$('task-title').value.trim()) return;
     adding = true; renderComposer();
     try {
       const response = await mutate(() => api.addTask({ ...composer, title: $('task-title').value }));
@@ -829,7 +1081,7 @@ function bindEvents() {
     renderFilterSummary();
     renderTasks();
   };
-  $('search-input').addEventListener('input', () => { if (!composing) applySearch(); });
+  $('search-input').addEventListener('input', event => { if (!event.isComposing && !isComposingTarget(event.target)) applySearch(); });
   $('search-input').addEventListener('compositionend', applySearch);
   $$('button[data-view]').forEach(tab => {
     tab.addEventListener('click', () => setView(tab.dataset.view));
@@ -877,6 +1129,17 @@ function bindEvents() {
   $$('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
   $$('dialog').forEach(dialog => dialog.addEventListener('close', updateInteraction));
   for (const [id, key] of [['setting-pin', 'alwaysOnTop'], ['setting-collapse', 'autoCollapse'], ['setting-startup', 'launchAtLogin']]) $(id).addEventListener('change', event => { void changeSettings({ [key]: event.target.checked }); });
+  $('setting-startup-view').addEventListener('change', event => { void changeSettings({ startupView: event.target.value }); });
+  $('setting-all-completed-scope').addEventListener('change', event => { renderLimit = 100; void changeSettings({ allCompletedScope: event.target.value }); });
+  $('setting-title-max').addEventListener('change', event => {
+    const parsed = Number(event.target.value);
+    if (!Number.isInteger(parsed) || parsed < MIN_TITLE_MAX_LENGTH || parsed > MAX_TITLE_MAX_LENGTH) {
+      message('settings-message', '标题字数上限须在 ' + MIN_TITLE_MAX_LENGTH + ' 到 ' + MAX_TITLE_MAX_LENGTH + ' 之间。', true);
+      event.target.value = String(state.settings.titleMaxLength);
+      return;
+    }
+    void changeSettings({ titleMaxLength: parsed });
+  });
   for (const [name, key] of [['handle', 'collapsedHandleOpacity'], ['panel', 'panelOpacity']]) {
     $('setting-' + name + '-transparency').addEventListener('input', event => {
       settingsDraft = { ...settingsDraft, [key]: (100 - Number(event.target.value)) / 100 };
@@ -948,7 +1211,7 @@ function bindEvents() {
   $('data-folder').addEventListener('click', () => api.openDataFolder().catch(error => message('settings-message', error.message, true)));
   $('reload-button').addEventListener('click', () => location.reload());
   document.addEventListener('keydown', event => {
-    if (event.isComposing || composing) return;
+    if (event.isComposing || event.keyCode === 229 || isComposingTarget(event.target)) return;
     const command = event.ctrlKey || event.metaKey;
     if (command && event.shiftKey && event.code === 'Space' && info.runtime === 'browser') {
       event.preventDefault(); api.toggle().catch(reportError); return;
@@ -958,7 +1221,8 @@ function bindEvents() {
     if ($$('dialog[open]').length) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (popovers.active) popovers.close(true);
+      if (activeDrag) cancelTaskDrag();
+      else if (popovers.active) popovers.close(true);
       else if (editor.isOpen) editor.leave();
       else if (!$('search-box').hidden) { closeSearch(); $('search-toggle').focus(); }
       else api.collapse().catch(reportError);
@@ -971,7 +1235,7 @@ function bindEvents() {
     }
   });
   window.addEventListener('focus', checkDate);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDate(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearComposing(); else checkDate(); });
   setInterval(checkDate, 30000);
 }
 
@@ -986,7 +1250,8 @@ async function boot() {
   state = pendingState ?? initial.state;
   dataSignature = JSON.stringify([state.tasks, state.categories, state.tags]);
   buildIndexes();
-  view = state.settings.calendarView;
+  view = state.settings.startupView === 'last' ? state.settings.calendarView : state.settings.startupView;
+  filters.sort = state.settings.taskSort;
   applyTheme(state.settings.themePreset);
   info = initial.info;
   document.body.dataset.runtime = info.runtime;

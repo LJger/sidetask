@@ -246,3 +246,26 @@ test('time sorting and pagination inputs never mutate stored task order', () => 
   assert.deepEqual(selectTasks(tasks, { today: '2026-09-07', sort: 'priority' }).map(task => task.id), ['a', 'b']);
   assert.deepEqual(tasks.map(task => task.id), ['a', 'b']);
 });
+
+test('task:reorder updates sortOrder atomically and custom titleMaxLength preserves existing long tasks', () => {
+  const app = model();
+  app.run('settings:set', { patch: { titleMaxLength: 220 } });
+  const longTask = app.run('task:add', { input: input('长'.repeat(200)) }).result;
+  app.run('settings:set', { patch: { titleMaxLength: 40 } });
+  assert.throws(() => app.run('task:add', { input: input('超'.repeat(41)) }), /40/);
+  app.run('task:update', { id: longTask.id, patch: { notes: '未改标题仍可保存' } });
+  app.run('task:update', { id: longTask.id, patch: { title: longTask.title, priority: 'high' } });
+  assert.throws(() => app.run('task:update', { id: longTask.id, patch: { title: '新'.repeat(41) } }), /40/);
+
+  const a = app.run('task:add', { input: input('第一') }).result;
+  const b = app.run('task:add', { input: input('第二') }).result;
+  const reordered = app.run('task:reorder', { orderedIds: [b.id, a.id, longTask.id], setManualSort: true }).result;
+  assert.deepEqual(reordered, { orderedIds: [b.id, a.id, longTask.id], taskSort: 'manual' });
+  assert.equal(app.state.settings.taskSort, 'manual');
+  assert.equal(app.state.tasks.find(item => item.id === b.id).sortOrder, 0);
+  assert.equal(app.state.tasks.find(item => item.id === a.id).sortOrder, 1);
+  assert.equal(app.state.tasks.find(item => item.id === longTask.id).sortOrder, 2);
+  assert.throws(() => app.run('task:reorder', { orderedIds: [] }), /排序参数/);
+  assert.throws(() => app.run('task:reorder', { orderedIds: [a.id, a.id] }), /排序参数/);
+  assert.throws(() => app.run('task:reorder', { orderedIds: ['missing'] }), /已不存在/);
+});

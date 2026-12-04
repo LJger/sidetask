@@ -8,7 +8,7 @@
 
 可自由摆放、闲置自动贴边收起，支持日／周／月视图、四套主题、分类与多标签、子任务、重复计划预览、到期提醒与 AI 任务总结。纯本地存储，无需账户。
 
-`v1.5.0` &nbsp;|&nbsp; `Windows x64` &nbsp;|&nbsp; `Tauri + WebView2` &nbsp;|&nbsp; `本地优先 · 无需登录` &nbsp;|&nbsp; [MIT 协议](LICENSE)
+`v1.6.0` &nbsp;|&nbsp; `Windows x64` &nbsp;|&nbsp; `Tauri + WebView2` &nbsp;|&nbsp; `本地优先 · 无需登录` &nbsp;|&nbsp; [MIT 协议](LICENSE)
 
 [下载安装](#下载与运行) &nbsp;|&nbsp; [功能一览](#功能一览) &nbsp;|&nbsp; [AI 总结](#ai-任务总结) &nbsp;|&nbsp; [四套主题](#四套主题与阅读体验) &nbsp;|&nbsp; [快捷键](#快捷键) &nbsp;|&nbsp; [开发与打包](#开发测试与打包)
 
@@ -38,13 +38,13 @@
 
 | 版本 | 下载链接 | 说明 |
 | --- | --- | --- |
-| **Windows 安装版（推荐）** | [SideTask-Setup-1.5.0-x64.exe](https://github.com/LJger/sidetask/releases/download/v1.5.0/SideTask-Setup-1.5.0-x64.exe) | 无需 Node.js；已有系统 WebView2 时直接安装，缺少时联网补装 |
-| **Windows 便携版** | [SideTask-Portable-1.5.0-x64.exe](https://github.com/LJger/sidetask/releases/download/v1.5.0/SideTask-Portable-1.5.0-x64.exe) | 放到 Windows 本地目录即可运行，无需 Node.js |
+| **Windows 安装版（推荐）** | [SideTask-Setup-1.6.0-x64.exe](https://github.com/LJger/sidetask/releases/download/v1.6.0/SideTask-Setup-1.6.0-x64.exe) | 无需 Node.js；已有系统 WebView2 时直接安装，缺少时联网补装 |
+| **Windows 便携版** | [SideTask-Portable-1.6.0-x64.exe](https://github.com/LJger/sidetask/releases/download/v1.6.0/SideTask-Portable-1.6.0-x64.exe) | 放到 Windows 本地目录即可运行，无需 Node.js |
 
-完整发布文件与 `.sha256` 校验文件见 [1.5.0 发布页](https://github.com/LJger/sidetask/releases/tag/v1.5.0)，详细更新内容见 [1.5.0 发布说明](docs/release-1.5.0.md)。
+完整发布文件与 `.sha256` 校验文件见 [1.6.0 发布页](https://github.com/LJger/sidetask/releases/tag/v1.6.0)，详细更新内容见 [1.6.0 发布说明](docs/release-1.6.0.md)。
 
 > [!TIP]
-> **升级提示**：从旧版本升级前请先保存未提交的草稿，并从系统托盘彻底退出旧版程序。1.5.0 沿用 v3 数据格式与原有用户数据目录，升级无需手动迁移。
+> **升级提示**：从旧版本升级前请先保存未提交的草稿，并从系统托盘彻底退出旧版程序。1.6.0 沿用 v3 数据格式与原有用户数据目录，升级无需手动迁移。
 
 ### 从源码运行
 
@@ -96,9 +96,10 @@ npm start
   <sub><b>周视图</b>：周一至周日七列排期与虚线“预计”重复计划预览</sub>
 </div>
 
-- **连贯导航**：支持上一周期、下一周期、“今天”按钮，以及点击日期标题快速跳转。日／周／月切换保留当前所选日期与筛选条件；启动恢复上次日历模式并定位今天；主动浏览其他日期时，跨午夜不会被打断。
-- **快速添加与草稿保护**：输入名称按 `Enter` 即添加；空白草稿自动继承所选日期、分类和标签，已有草稿不会被日期导航或筛选切换改写。保存到当前视图范围外时，提示目标日期并提供“查看”入口。
-- **已完成与积压视图**：默认开启“显示已完成”，日／周／月、全部任务与未安排视图可同时浏览待办与已完成项（待办排在前面），开关持久化并与搜索共用；“逾期”和“未安排”入口随时可达，“逾期”始终仅显示未完成项，“已完成”始终仅显示完成记录。
+- **连贯导航与默认视图**：支持上一周期、下一周期、“今天”按钮，以及点击日期标题快速跳转。日／周／月切换保留当前所选日期与筛选条件；可在“设置 → 视图与任务”中选择启动默认视图（记住上次视图／日／周／月／全部任务）；主动浏览其他日期时，跨午夜不会被打断。
+- **快速添加、字数上限与草稿保护**：输入名称按 `Enter` 即添加，输入框与详情标题均实时显示 `当前/上限` 字数（上限默认 160，可在设置中调整为 20–500）；空白草稿自动继承所选日期、分类和标签，已有草稿不会被日期导航或筛选切换改写。保存到当前视图范围外时，提示目标日期并提供“查看”入口。
+- **手动拖拽排序**：除重要优先、时间优先、最近创建外，支持在列表视图按住任务右侧手柄按钮上下拖动调整顺序（同分组内排序并自动切入持久化「手动排序」，也支持 `Alt+↑/↓` 微调），周／月日历同步按手动顺序呈现。
+- **已完成与积压视图**：默认开启“显示已完成”，日／周／月、全部任务与未安排视图可同时浏览待办与已完成项（待办排在前面），并可在设置中配置“全部任务”仅显示当月已完成项（按实际完成时间）；开关持久化并与搜索共用；“逾期”始终仅显示未完成项，“已完成”独立视图始终保留全部历史记录。
 - **全局与局部搜索**：支持在“当前视图”与“全部任务”（关闭“显示已完成”时为“全部待办”）之间切换，覆盖任务名称、备注、子任务以及分类与标签名称。
 - **长列表与小屏适配**：日列表分批渲染，周视图每列首屏显示 50 条；小屏下内容区独立滚动，顶部导航与工具栏始终可用。
 
@@ -198,7 +199,7 @@ npm start
 - **原子写入与容错**：每次保存均先写入临时文件再原子替换，同时保留上一份快照 `tasks.backup.json`；若原文件损坏会先独立归档再尝试从备份恢复。
 - **平滑版本升级**：使用 **v3 数据格式**，首次读取旧版（v1／v2 或 Tauri 迁移前）数据时自动升级并保留原始副本（`tasks.v1-original.json`、`tasks.v2-original.json`、`tasks.pre-tauri.json`），后续保存绝不覆盖。旧版程序或遇到未知未来版本时会停止加载以避免误覆盖。
 - **跨设备备份与合并**：导出备份使用 v3 格式；导入兼容 v1／v2／v3，按规则合并任务、分类和标签（同编号任务保留本地、同名分类标签复用、重复系列不产生第二个未完成实例），同时保留本机外观、窗口和启动设置。
-- **容量与浏览器预览**：单条任务名称最多 `160` 字符、备注 `2,000` 字符、最多 `100` 个子任务，全库最多 `10,000` 条父任务，单次导入文件上限 `10 MB`。浏览器预览使用独立 `localStorage`，支持多标签页同步并拒绝过时覆盖；草稿仅在当前会话内保留。
+- **容量与浏览器预览**：单条任务名称默认上限 `160` 字符（可在设置中自定义 `20–500`）、备注 `2,000` 字符、最多 `100` 个子任务，全库最多 `10,000` 条父任务，单次导入文件上限 `10 MB`。浏览器预览使用独立 `localStorage`，支持多标签页同步并拒绝过时覆盖；草稿仅在当前会话内保留。
 
 ---
 
@@ -231,7 +232,7 @@ node scripts/capture-preview.mjs # 生成全套文档演示截图（无预览服
 ```powershell
 $env:SIDETASK_EDGE_DRIVER = powershell -ExecutionPolicy Bypass -File scripts/setup-webdriver.ps1
 powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable src-tauri/target/x86_64-pc-windows-msvc/release/SideTask.exe -NativeDrag -AllScales
-powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable release/SideTask-Portable-1.5.0-x64.exe -Portable
+powershell -ExecutionPolicy Bypass -File scripts/verify-windows.ps1 -Executable release/SideTask-Portable-1.6.0-x64.exe -Portable
 ```
 
 - 原生鼠标测试会短暂移动光标并自动恢复原位，覆盖四边收起及面板外部的点击、滚轮、右键菜单与前台焦点。
@@ -253,10 +254,12 @@ npm run build:win      # 构建安装版与便携版
 
 ## 版本更新与验证记录
 
-- **v1.5.0（当前）**：新增 AI 任务总结（日期范围预设与自定义、流式生成/停止/复制、可保存自定义输出格式、OpenAI 兼容接口与 Windows 本机加密 API Key），并改进窗口置顶保持与全屏避让。详见 [1.5.0 发布说明](docs/release-1.5.0.md) 与 [1.5.0 验证记录](docs/verification-1.5.0.md)。
+- **v1.6.0（当前）**：修复任务详情二次打开标题模糊与中文输入法偶发卡死无法添加任务的问题；新增启动默认视图设置、标题字数实时计数与自定义上限、列表按住手柄上下拖动排序，以及全部任务仅显示当月已完成筛选。详见 [1.6.0 发布说明](docs/release-1.6.0.md)。
 
 <details>
-<summary>查看 1.3 – 1.4.1 历史版本摘要、验证记录与设计文档</summary>
+<summary>查看 1.3 – 1.5.0 历史版本摘要、验证记录与设计文档</summary>
+
+- **1.5.0**：新增 AI 任务总结（日期范围预设与自定义、流式生成/停止/复制、可保存自定义输出格式、OpenAI 兼容接口与 Windows 本机加密 API Key），并改进窗口置顶保持与全屏避让。见 [1.5.0 发布说明](docs/release-1.5.0.md)、[1.5.0 验证记录](docs/verification-1.5.0.md)。
 
 - **1.4.1**：重整整体视觉与设置页分组，增加标签滑动指示与视图切换动效，保持 Windows 侧栏工具窗口样式以改善与 Chromium 程序的兼容性。见 [1.4.1 发布说明](docs/release-1.4.1.md)、[1.4.1 验证记录](docs/verification-1.4.1.md)。
 - **1.4.0**：新增四种展开方式设置，完善勾选、行进出与弹层动效，提升渲染性能，新增行空白处打开详情、`Ctrl+Enter` 保存和方向键遍历列表。见 [1.4.0 发布说明](docs/release-1.4.0.md)、[1.4.0 验证记录](docs/verification-1.4.0.md)。

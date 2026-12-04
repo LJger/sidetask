@@ -138,3 +138,63 @@ test('mixed task selection retains completed tasks after pending and preserves f
   assert.equal(selectTasks(tasks, { view: 'completed', includeCompleted: true }).length, 1);
   assert.equal(groupTasks(selectTasks(tasks, { view: 'all', includeCompleted: true }), 'all').at(-1).label, '已完成');
 });
+
+test('new view, sort, title limit and monthly completion settings validate and migrate cleanly', () => {
+  for (const startupView of ['last', 'day', 'week', 'month', 'all']) {
+    assert.equal(validateSettings({ startupView }).startupView, startupView);
+  }
+  assert.throws(() => validateSettings({ startupView: 'overdue' }), /启动视图/);
+  assert.equal(validateSettings({ calendarView: 'all' }).calendarView, 'all');
+  assert.throws(() => validateSettings({ calendarView: 'completed' }), /日历视图/);
+  for (const taskSort of ['priority', 'time', 'created', 'manual']) {
+    assert.equal(validateSettings({ taskSort }).taskSort, taskSort);
+  }
+  assert.throws(() => validateSettings({ taskSort: 'random' }), /排序方式/);
+  for (const allCompletedScope of ['all', 'month']) {
+    assert.equal(validateSettings({ allCompletedScope }).allCompletedScope, allCompletedScope);
+  }
+  assert.throws(() => validateSettings({ allCompletedScope: 'week' }), /显示范围/);
+  for (const titleMaxLength of [20, 160, 500]) {
+    assert.equal(validateSettings({ titleMaxLength }).titleMaxLength, titleMaxLength);
+  }
+  for (const invalid of [19, 501, 160.5, '160', null, true]) {
+    assert.throws(() => validateSettings({ titleMaxLength: invalid }), /标题字数上限/);
+  }
+  const legacy = emptyState();
+  delete legacy.settings.startupView;
+  delete legacy.settings.taskSort;
+  delete legacy.settings.titleMaxLength;
+  delete legacy.settings.allCompletedScope;
+  const restored = validateState(legacy);
+  assert.equal(restored.settings.startupView, 'last');
+  assert.equal(restored.settings.taskSort, 'priority');
+  assert.equal(restored.settings.titleMaxLength, 160);
+  assert.equal(restored.settings.allCompletedScope, 'all');
+});
+
+test('manual sorting orders tasks by sortOrder within each group and completedMonth filters by local month', () => {
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = 'Asia/Shanghai';
+    const tasks = [
+      createTask({ title: 'A', dueDate: today, priority: 'high', sortOrder: 2 }, '2026-09-07T01:00:00Z', 'a'),
+      createTask({ title: 'B', dueDate: today, sortOrder: 0 }, '2026-09-07T02:00:00Z', 'b'),
+      createTask({ title: 'C', dueDate: today, sortOrder: 1 }, '2026-09-07T03:00:00Z', 'c'),
+      createTask({ title: 'D', dueDate: today }, '2026-09-07T04:00:00Z', 'd'),
+      patchTask(createTask({ title: '上月完成', dueDate: '2026-08-20' }, '2026-08-20T01:00:00Z', 'prev-done'), { completed: true }, '2026-08-31T15:30:00Z'),
+      patchTask(createTask({ title: '本月完成', dueDate: '2026-08-28' }, '2026-08-28T01:00:00Z', 'curr-done'), { completed: true }, '2026-08-31T16:30:00Z'),
+    ];
+    assert.deepEqual(
+      selectTasks(tasks, { view: 'all', today, sort: 'manual', includeCompleted: false }).map(item => item.id),
+      ['b', 'c', 'a', 'd'],
+    );
+    assert.deepEqual(
+      selectTasks(tasks, { view: 'all', today, sort: 'manual', includeCompleted: true, completedMonth: '2026-09' }).map(item => item.id),
+      ['b', 'c', 'a', 'd', 'curr-done'],
+    );
+    assert.deepEqual(
+      selectTasks(tasks, { view: 'completed', today }).map(item => item.id),
+      ['curr-done', 'prev-done'],
+    );
+  } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
+});

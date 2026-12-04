@@ -35,7 +35,13 @@ for (const frequency of ['daily', 'weekly', 'weekdays']) {
   const item = run('task:add', { input: { title: frequency, dueDate: '2026-09-11', recurrence: { frequency, until: '2026-09-20' } } }).result;
   run('task:update', { id: item.id, patch: { completed: true } });
 }
-run('settings:set', { patch: { dockSide: 'left', themePreset: 'graphite', motionStyle: 'pop', collapsedHandleOpacity: 0.35, panelOpacity: 0.6, showCompleted: false, calendarView: 'month', autoCollapse: false } });
+run('settings:set', { patch: { dockSide: 'left', themePreset: 'graphite', motionStyle: 'pop', collapsedHandleOpacity: 0.35, panelOpacity: 0.6, showCompleted: false, allCompletedScope: 'month', calendarView: 'all', startupView: 'all', taskSort: 'time', titleMaxLength: 200, autoCollapse: false } });
+const longTask = run('task:add', { input: { title: '长'.repeat(180), dueDate: '2026-09-12' } }).result;
+run('settings:set', { patch: { titleMaxLength: 80 } });
+run('task:update', { id: longTask.id, patch: { notes: '调小上限后改备注仍可保存' } });
+const reorderA = run('task:add', { input: { title: '排序一', dueDate: '2026-09-12' } }).result;
+const reorderB = run('task:add', { input: { title: '排序二', dueDate: '2026-09-12' } }).result;
+run('task:reorder', { orderedIds: [reorderB.id, reorderA.id], setManualSort: true });
 const imported = emptyState();
 imported.categories = [{ id: 'remote', name: '个人', color: '#32654d' }];
 imported.tasks = [createTask({ title: '导入任务', categoryId: 'remote' }, now, 'imported')];

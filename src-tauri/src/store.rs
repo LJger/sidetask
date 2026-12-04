@@ -26,6 +26,23 @@ fn read_state(path: &Path) -> Result<(String, Value, State)> {
     Ok((raw, value, state))
 }
 
+fn retry_transient(mut step: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+    for attempt in 0..5 {
+        match step() {
+            Ok(()) => return Ok(()),
+            Err(error)
+                if attempt < 4
+                    && (error.kind() == std::io::ErrorKind::PermissionDenied
+                        || matches!(error.raw_os_error(), Some(5 | 32))) =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(10 << attempt));
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    unreachable!()
+}
+
 fn preserve_once(path: &Path, bytes: &[u8]) -> Result<()> {
     match OpenOptions::new().write(true).create_new(true).open(path) {
         Ok(mut file) => {
@@ -141,11 +158,12 @@ impl TaskStore {
             output.sync_all()?;
             drop(output);
             if backup && file.exists() {
-                fs::copy(&file, self.directory.join("tasks.backup.json"))?;
+                let backup_path = self.directory.join("tasks.backup.json");
+                retry_transient(|| fs::copy(&file, &backup_path).map(|_| ()))?;
             }
             // std::fs::rename uses MoveFileExW(REPLACE_EXISTING) on Windows.
             // The temporary file is on the same volume as the destination.
-            fs::rename(&temporary, &file)?;
+            retry_transient(|| fs::rename(&temporary, &file))?;
             #[cfg(unix)]
             std::fs::File::open(&self.directory)?.sync_all()?;
             Ok(())

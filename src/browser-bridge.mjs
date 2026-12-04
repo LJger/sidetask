@@ -44,8 +44,9 @@ export function createBrowserBridge() {
   }
   const snapshot = () => structuredClone(state);
   const emitAction = action => actionListeners.forEach(callback => callback(action));
+  const initialView = state.settings.startupView === 'last' ? state.settings.calendarView : state.settings.startupView;
   const windows = new WindowController({
-    placement: state.settings.windowPlacement, view: state.settings.calendarView,
+    placement: state.settings.windowPlacement, view: ['day', 'week', 'month'].includes(initialView) ? initialView : 'list',
     getArea: () => ({ x: 0, y: 0, width: innerWidth, height: innerHeight }),
     setBounds() {},
     emit: value => windowListeners.forEach(callback => callback(value)),
@@ -112,7 +113,7 @@ export function createBrowserBridge() {
   return {
     async getState() {
       return { state: snapshot(), window: windows.snapshot(), warning,
-        info: { version: '1.5.0', platform: 'browser', runtime: 'browser', canLaunchAtLogin: false, canOpenDataFolder: false,
+        info: { version: '1.6.0', platform: 'browser', runtime: 'browser', canLaunchAtLogin: false, canOpenDataFolder: false,
           canNotify: false, shortcut: 'Ctrl + Shift + Space', shortcutRegistered: true } };
     },
     addTask: input => commit('task:add', { input }),
@@ -120,6 +121,7 @@ export function createBrowserBridge() {
     deleteTask: id => commit('task:delete', { id }),
     restoreTask: task => commit('task:restore', { task }),
     undoCompletion: token => commit('task:undo', { token }),
+    reorderTasks: (orderedIds, setManualSort = false) => commit('task:reorder', { orderedIds, setManualSort }),
     saveTaxonomy: (kind, input) => commit('taxonomy:save', { kind, input }),
     deleteTaxonomy: (kind, id) => commit('taxonomy:delete', { kind, id }),
     async setSettings(patch) {

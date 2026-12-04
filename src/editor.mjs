@@ -1,4 +1,4 @@
-import { REPEAT_LABELS } from './domain.mjs';
+import { DEFAULT_TITLE_MAX_LENGTH, REPEAT_LABELS } from './domain.mjs';
 import { $, el, button, colorDot, options, message, toast, EASE, reducedMotion } from './ui.mjs';
 
 export class TaskEditor {
@@ -7,6 +7,8 @@ export class TaskEditor {
     this.busy = false;
     this.tags = [];
     this.subtasks = [];
+    this.enter = null;
+    this.exit = null;
     $('edit-form').addEventListener('submit', event => { event.preventDefault(); void this.save(); });
     $('edit-form').addEventListener('keydown', event => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing && event.keyCode !== 229) {
@@ -83,9 +85,36 @@ export class TaskEditor {
     return this.dirtyCache ?? this.serialize() !== this.baseline;
   }
 
+  titleLimit() {
+    return this.getState().settings?.titleMaxLength ?? DEFAULT_TITLE_MAX_LENGTH;
+  }
+
+  syncTitleHeight() {
+    const title = $('edit-title');
+    title.style.height = 'auto';
+    const border = Math.ceil(title.offsetHeight - title.clientHeight);
+    title.style.height = (title.scrollHeight + border) + 'px';
+    title.scrollTop = 0;
+  }
+
+  syncTitleLimit() {
+    const title = $('edit-title');
+    const limit = this.titleLimit();
+    const length = title.value.length;
+    title.maxLength = Math.max(limit, length);
+    const counter = $('edit-title-count');
+    if (counter) {
+      counter.textContent = length + '/' + limit;
+      counter.classList.toggle('is-over', length > limit);
+      counter.classList.toggle('is-near', length <= limit && length >= Math.ceil(limit * 0.85));
+    }
+  }
+
   open(task = null, defaults = {}) {
     this.onOpen();
     const reopening = this.closing;
+    this.enter?.cancel();
+    this.enter = null;
     this.exit?.cancel();
     this.exit = null;
     this.closing = false;
@@ -126,15 +155,30 @@ export class TaskEditor {
     this.updateStatus();
     $('task-detail').querySelector('.detail-scroll').scrollTop = 0;
     this.onInteraction();
-    $('edit-title').focus({ preventScroll: true });
+    const title = $('edit-title');
+    title.focus({ preventScroll: true });
+    title.setSelectionRange(title.value.length, title.value.length);
+    title.scrollTop = 0;
+    title.scrollLeft = 0;
     if (entering && !reducedMotion()) {
-      const wide = document.body.dataset.wide === 'true';
-      $('task-detail').animate([{ opacity: 0, transform: wide ? 'translateX(28px)' : 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
+      // Fade without translating the focused textarea ancestor: translating a
+      // focused textarea in WebView2 can leave its text rasterized blurry until blur.
+      const animation = $('task-detail').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE });
+      this.enter = animation;
+      animation.finished.then(() => {
+        if (this.enter !== animation) return;
+        this.enter = null;
+        animation.cancel();
+        if (this.isOpen) this.syncTitleHeight();
+      }).catch(() => {});
     }
   }
 
   close() {
     if (this.busy || this.closing) return this.closed ?? Promise.resolve();
+    this.enter?.cancel();
+    this.enter = null;
+    if ($('task-detail').contains(document.activeElement)) document.activeElement.blur();
     const id = this.id;
     let resolve;
     this.closed = new Promise(done => { resolve = done; });
@@ -256,8 +300,8 @@ export class TaskEditor {
 
   updateStatus() {
     if (!this.isOpen) return;
-    $('edit-title').style.height = 'auto';
-    $('edit-title').style.height = $('edit-title').scrollHeight + 'px';
+    this.syncTitleLimit();
+    this.syncTitleHeight();
     this.dirtyCache = this.serialize() !== this.baseline;
     try {
       $('detail-dirty').hidden = !this.dirtyCache;
@@ -293,6 +337,13 @@ export class TaskEditor {
     if ($('subtask-title').value.trim()) return false;
     const patch = this.read();
     const created = !this.id;
+    const limit = this.titleLimit();
+    const titleChanged = created || patch.title.trim() !== this.original.title;
+    if (titleChanged && patch.title.trim().length > limit) {
+      message('edit-message', '任务名称最多 ' + limit + ' 个字符。', true);
+      $('edit-title').focus();
+      return false;
+    }
     this.setBusy(true);
     message('edit-message', '正在保存…');
     let response;

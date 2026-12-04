@@ -66,8 +66,9 @@ export class SidebarMotion {
       return;
     }
     const open = state.expanded ? 1 : 0;
+    const settledOpen = state.expanded && state.stage === 'settled' && !state.docking;
     const target = state.expanded ? opened : closed;
-    this.applyPose(target);
+    this.applyPose(settledOpen ? { drawer: 'none', opacity: '1', transform: 'none', clip: 'inset(0px)' } : target);
     this.handle.style.setProperty('--handle-open', String(open));
     if (state.stage === 'settled' || state.docking) { if (state.stage === 'settled') this.onSettled(state); return; }
     if (previous?.stage === 'prepare' || !state.surfaceExpanded) from.open = 0;
@@ -83,6 +84,7 @@ export class SidebarMotion {
       if (run !== this.run) return;
       animations.forEach(animation => animation.cancel());
       this.animations = [];
+      if (state.expanded) this.applyPose({ drawer: 'none', opacity: '1', transform: 'none', clip: 'inset(0px)' });
       return this.api.transitionFinished(state.transitionId);
     }).catch(() => {});
   }

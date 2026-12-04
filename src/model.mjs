@@ -28,7 +28,7 @@ function update(state, id, patch, now, newId) {
   const index = findTask(state, id);
   const before = state.tasks[index];
   if (Object.keys(patch).length === 1 && typeof patch.completed === 'boolean' && patch.completed === Boolean(before.completedAt)) return value(before);
-  const task = patchTask(before, patch, now);
+  const task = patchTask(before, patch, now, state.settings.titleMaxLength);
   assertReferences(task, state);
   assertSingleSeries(task, state, id);
   let successor = null;
@@ -39,7 +39,7 @@ function update(state, id, patch, now, newId) {
       assertCapacity(state);
       successor = validateTask({
         ...task, id: newId(), dueDate, completedAt: null,
-        previousId: task.id, reminderSentKey: null, createdAt: now, updatedAt: now,
+        previousId: task.id, sortOrder: null, reminderSentKey: null, createdAt: now, updatedAt: now,
         subtasks: task.subtasks.map(item => ({ ...item, id: newId(), completed: false })),
       });
     }
@@ -128,10 +128,31 @@ export function applyCommand(state, type, args = {}, now = new Date().toISOStrin
   switch (type) {
     case 'task:add': {
       assertCapacity(state);
-      const task = createTask(args.input, now, newId());
+      const task = createTask(args.input, now, newId(), state.settings.titleMaxLength);
       assertReferences(task, state);
       state.tasks.push(task);
       return value(task);
+    }
+    case 'task:reorder': {
+      const ids = args.orderedIds;
+      if (!Array.isArray(ids) || !ids.length || ids.length > MAX_TASKS || ids.some(id => typeof id !== 'string')) {
+        throw new Error('排序参数无效。');
+      }
+      if (args.setManualSort != null && typeof args.setManualSort !== 'boolean') {
+        throw new Error('排序参数无效。');
+      }
+      const positions = new Map();
+      for (let index = 0; index < ids.length; index++) {
+        const id = ids[index];
+        if (positions.has(id)) throw new Error('排序参数无效。');
+        findTask(state, id);
+        positions.set(id, index);
+      }
+      for (const task of state.tasks) {
+        if (positions.has(task.id)) task.sortOrder = positions.get(task.id);
+      }
+      if (args.setManualSort === true) state.settings.taskSort = 'manual';
+      return value({ orderedIds: [...ids], taskSort: state.settings.taskSort });
     }
     case 'task:update':
       if (args.expectedUpdatedAt && state.tasks[findTask(state, args.id)].updatedAt !== args.expectedUpdatedAt) {

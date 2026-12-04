@@ -27,6 +27,7 @@
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h6m6 0h4M4 17h2m6 0h8"/><circle cx="13" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
       <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></g></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6.5" r="1.5"/><circle cx="15" cy="6.5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/></g></symbol>
       <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14Z"/><path d="m4 14 5 5"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
@@ -74,7 +75,7 @@
             <div class="filter-bar">
               <select id="category-filter" aria-label="筛选分类"><option value="all">全部分类</option><option value="none">未分类</option></select>
               <button class="filter-button" id="tag-filter-trigger" aria-expanded="false" aria-controls="tag-filter-popover"><svg class="icon"><use href="#i-tag"/></svg><span id="tag-filter-label">标签</span><svg class="icon filter-chevron" aria-hidden="true"><use href="#i-down"/></svg></button>
-              <select id="sort-select" aria-label="任务排序"><option value="priority">重要优先</option><option value="time">时间优先</option><option value="created">最近创建</option></select>
+              <select id="sort-select" aria-label="任务排序"><option value="priority">重要优先</option><option value="time">时间优先</option><option value="created">最近创建</option><option value="manual">手动排序</option></select>
               <button class="icon-button small" id="taxonomy-open" title="管理分类与标签" aria-label="管理分类与标签"><svg class="icon"><use href="#i-folder"/></svg></button>
               <div class="popover tag-popover" id="tag-filter-popover" hidden><div class="popover-heading">筛选标签<span>同时符合</span></div><div id="filter-tags-list" class="check-list"></div><button class="text-button" id="filter-tags-clear">清除标签筛选</button></div>
             </div>
@@ -83,7 +84,7 @@
             </div>
             <div id="search-options" class="search-options" hidden><select id="search-scope" aria-label="搜索范围"><option value="view">当前视图</option><option value="all">全部任务</option></select></div>
             <form class="composer" id="task-form">
-              <div class="composer-input-row"><svg class="icon composer-plus"><use href="#i-plus"/></svg><input id="task-title" type="text" placeholder="添加任务，Enter 确认" aria-label="新任务名称" maxlength="160" autocomplete="off" required><button class="add-button" id="add-task" type="submit" aria-label="添加任务" title="添加任务" disabled><svg class="icon"><use href="#i-right"/></svg></button></div>
+              <div class="composer-input-row"><svg class="icon composer-plus"><use href="#i-plus"/></svg><input id="task-title" type="text" placeholder="添加任务，Enter 确认" aria-label="新任务名称" maxlength="160" autocomplete="off" required><span class="title-counter" id="composer-title-count" aria-hidden="true">0/160</span><button class="add-button" id="add-task" type="submit" aria-label="添加任务" title="添加任务" disabled><svg class="icon"><use href="#i-right"/></svg></button></div>
               <div class="composer-options">
                 <button class="option-chip" id="due-trigger" type="button" aria-expanded="false" aria-controls="due-popover"><svg class="icon"><use href="#i-calendar"/></svg><span id="composer-date-label">今天</span></button>
                 <select id="composer-category" aria-label="新任务分类"><option value="none">未分类</option></select>
@@ -113,6 +114,7 @@
             <header class="detail-header" data-drag><button class="icon-button" id="detail-back" type="button" aria-label="返回任务列表" title="返回"><svg class="icon"><use href="#i-left"/></svg></button><h2 id="edit-heading">任务详情</h2><span id="detail-dirty" class="detail-dirty" hidden>未保存</span><button class="primary-button compact" id="save-edit" type="submit" title="保存（Ctrl+Enter）">保存</button></header>
             <div class="detail-scroll">
               <label class="sr-only" for="edit-title">任务名称</label><textarea class="detail-title" id="edit-title" maxlength="160" rows="2" placeholder="任务名称" aria-label="任务名称" required></textarea>
+              <div class="detail-title-meta"><span class="title-counter" id="edit-title-count" aria-live="polite">0/160</span></div>
               <div class="field-grid">
                 <div><label class="field-label" for="edit-date">计划日期</label><div class="temporal-field"><input class="field-input" id="edit-date" type="date" min="1900-01-01" max="9999-12-31"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></div></div>
                 <div><label class="field-label" for="edit-time">具体时间<span>可选</span></label><div class="temporal-field"><input class="field-input" id="edit-time" type="time"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></div></div>
@@ -171,6 +173,13 @@
         </div>
       </div>
     </section>
+    <section class="settings-group" aria-labelledby="view-task-heading"><h3 id="view-task-heading">视图与任务</h3>
+      <div class="settings-card">
+        <div class="setting-row setting-control-row"><div><label for="setting-startup-view">启动默认视图</label><p>每次打开软件时默认进入的界面</p></div><select class="field-input setting-select" id="setting-startup-view"><option value="last">记住上次视图</option><option value="day">日</option><option value="week">周</option><option value="month">月</option><option value="all">全部任务</option></select></div>
+        <div class="setting-row setting-control-row"><div><label for="setting-all-completed-scope">全部任务已完成范围</label><p>按实际完成时间筛选；「已完成」视图和全局搜索仍保留全部历史</p></div><select class="field-input setting-select" id="setting-all-completed-scope"><option value="all">全部已完成</option><option value="month">仅当月已完成</option></select></div>
+        <div class="setting-row setting-control-row"><div><label for="setting-title-max">标题字数上限</label><p>新建或修改任务标题的上限（20–500），不影响已有任务</p></div><input class="field-input setting-number" id="setting-title-max" type="number" min="20" max="500" step="10" value="160"></div>
+      </div>
+    </section>
     <section class="settings-group" aria-labelledby="behavior-heading"><h3 id="behavior-heading">窗口行为</h3>
       <div class="settings-card">
         <div class="setting-row"><div><label for="setting-pin">窗口置顶</label><p>展开时也显示在其他窗口上方</p></div><input class="switch" role="switch" id="setting-pin" type="checkbox"></div>
@@ -197,7 +206,7 @@
     </section>
     <p class="form-message settings-message" id="settings-message" role="status">更改会自动保存</p>
     <p class="settings-note">提醒在程序运行时生效。收起到托盘后仍可提醒；错过的提醒在下次启动时汇总。</p>
-    <div class="settings-footer"><span>侧记 SideTask <span id="app-version">1.5.0</span></span><span>本地 · 无需登录</span></div>
+    <div class="settings-footer"><span>侧记 SideTask <span id="app-version">1.6.0</span></span><span>本地 · 无需登录</span></div>
   </dialog>
   <dialog class="app-dialog" id="preview-dialog" aria-labelledby="preview-heading"><div class="dialog-heading"><h2 id="preview-heading">重复计划预览</h2><button class="icon-button" data-close="preview-dialog" aria-label="关闭预览"><svg class="icon"><use href="#i-close"/></svg></button></div><h3 id="preview-title"></h3><p id="preview-date"></p><p class="field-help" id="preview-rule"></p><p class="field-help">这是预计安排。完成当前任务后才会生成下一次，预览不会发送提醒。</p><button id="preview-edit" class="primary-button">编辑当前任务</button></dialog>
   <dialog class="app-dialog summary-dialog" id="summary-dialog" aria-labelledby="summary-heading">

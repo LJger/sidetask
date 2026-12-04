@@ -43,6 +43,7 @@ export async function createTauriBridge() {
     deleteTask: id => request('task:delete', { id }),
     restoreTask: task => request('task:restore', { task }),
     undoCompletion: token => request('task:undo', { token }),
+    reorderTasks: (orderedIds, setManualSort = false) => request('task:reorder', { orderedIds, setManualSort }),
     saveTaxonomy: (kind, input) => request('taxonomy:save', { kind, input }),
     deleteTaxonomy: (kind, id) => request('taxonomy:delete', { kind, id }),
     setSettings: patch => request('settings:set', { patch }),

@@ -1,12 +1,21 @@
 import { defaultPlacement, validatePlacement } from './window-layout.mjs';
 export const SCHEMA_VERSION = 3;
 export const MAX_TASKS = 10000;
+export const DEFAULT_TITLE_MAX_LENGTH = 160;
+export const MIN_TITLE_MAX_LENGTH = 20;
+export const MAX_TITLE_MAX_LENGTH = 500;
 export const COLORS = ['#32654d', '#4676a9', '#8262ad', '#b9784a', '#b55b7b', '#697781'];
 export const REPEAT_LABELS = { daily: '每天', weekdays: '工作日', weekly: '每周', monthly: '每月' };
 export const MOTION_STYLES = ['slide', 'fade', 'pop', 'reveal'];
+export const SAVED_VIEWS = ['day', 'week', 'month', 'all'];
+export const STARTUP_VIEWS = ['last', 'day', 'week', 'month', 'all'];
+export const TASK_SORTS = ['priority', 'time', 'created', 'manual'];
+export const COMPLETED_SCOPES = ['all', 'month'];
 export const DEFAULT_SETTINGS = Object.freeze({
   dockSide: 'right', alwaysOnTop: true, autoCollapse: true, launchAtLogin: false,
-  themePreset: 'pine', motionStyle: 'slide', collapsedHandleOpacity: 0.8, panelOpacity: 1, showCompleted: true, calendarView: 'day', windowPlacement: Object.freeze(defaultPlacement()),
+  themePreset: 'pine', motionStyle: 'slide', collapsedHandleOpacity: 0.8, panelOpacity: 1,
+  showCompleted: true, allCompletedScope: 'all', calendarView: 'day', startupView: 'last',
+  taskSort: 'priority', titleMaxLength: DEFAULT_TITLE_MAX_LENGTH, windowPlacement: Object.freeze(defaultPlacement()),
 });
 
 export function assertObject(value, label) {
@@ -65,7 +74,7 @@ function validateRecurrence(value, dueDate) {
   return { frequency: value.frequency, anchorDate: value.anchorDate, until: value.until ?? null };
 }
 
-export function validateTask(value) {
+export function validateTask(value, maxTitleLength = MAX_TITLE_MAX_LENGTH) {
   assertObject(value, '任务');
   identifier(value.id, '任务编号');
   if (value.dueDate !== null && !isDateOnly(value.dueDate)) throw new Error('任务日期无效。');
@@ -96,13 +105,18 @@ export function validateTask(value) {
   const recurrence = validateRecurrence(value.recurrence, value.dueDate);
   const seriesId = value.seriesId == null ? null : identifier(value.seriesId, '重复系列编号');
   if (recurrence && !seriesId) throw new Error('重复任务缺少系列编号。');
+  const sortOrder = value.sortOrder ?? null;
+  if (sortOrder !== null && (typeof sortOrder !== 'number' || !Number.isSafeInteger(sortOrder))) {
+    throw new Error('任务排序值无效。');
+  }
   return {
-    id: value.id, title: cleanText(value.title, 160, '任务名称', true),
+    id: value.id, title: cleanText(value.title, maxTitleLength, '任务名称', true),
     notes: cleanText(value.notes, 2000, '备注'), dueDate: value.dueDate, dueTime, priority: value.priority,
     categoryId: value.categoryId == null ? null : identifier(value.categoryId, '分类编号'),
     tagIds: [...tagIds], subtasks: cleanSubtasks, reminder,
     reminderSentKey: value.reminderSentKey == null ? null : cleanText(value.reminderSentKey, 250, '提醒记录'),
     recurrence, seriesId, previousId: value.previousId == null ? null : identifier(value.previousId, '上次任务编号'),
+    sortOrder,
     completedAt: value.completedAt === null ? null : timestamp(value.completedAt, '完成时间'),
     createdAt: timestamp(value.createdAt, '创建时间'), updatedAt: timestamp(value.updatedAt, '修改时间'),
   };
@@ -124,7 +138,7 @@ export function assertFutureReminder(task, now, previous = null) {
   }
 }
 
-export function createTask(input, now = new Date().toISOString(), id = crypto.randomUUID()) {
+export function createTask(input, now = new Date().toISOString(), id = crypto.randomUUID(), maxTitleLength = DEFAULT_TITLE_MAX_LENGTH) {
   assertObject(input, '任务');
   const recurrence = input.recurrence ? { ...input.recurrence, anchorDate: input.recurrence.anchorDate ?? input.dueDate } : null;
   const task = validateTask({
@@ -132,16 +146,16 @@ export function createTask(input, now = new Date().toISOString(), id = crypto.ra
     dueTime: input.dueTime ?? null, priority: input.priority ?? 'normal',
     categoryId: input.categoryId ?? null, tagIds: input.tagIds ?? [], subtasks: input.subtasks ?? [],
     reminder: input.reminder ?? null, reminderSentKey: null, recurrence, seriesId: recurrence ? id : null,
-    previousId: null, completedAt: null, createdAt: now, updatedAt: now,
-  });
+    previousId: null, sortOrder: input.sortOrder ?? null, completedAt: null, createdAt: now, updatedAt: now,
+  }, maxTitleLength);
   assertFutureReminder(task, now);
   return task;
 }
 
-export function patchTask(task, patch, now = new Date().toISOString()) {
+export function patchTask(task, patch, now = new Date().toISOString(), maxTitleLength = DEFAULT_TITLE_MAX_LENGTH) {
   assertObject(patch, '任务修改');
   const next = { ...task, updatedAt: new Date(Math.max(Date.parse(now), Date.parse(task.updatedAt) + 1)).toISOString() };
-  for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'priority', 'categoryId', 'tagIds', 'subtasks', 'reminder', 'recurrence']) {
+  for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'priority', 'categoryId', 'tagIds', 'subtasks', 'reminder', 'recurrence', 'sortOrder']) {
     if (Object.hasOwn(patch, key)) next[key] = patch[key];
   }
   if (Object.hasOwn(patch, 'recurrence') && patch.recurrence) {
@@ -163,7 +177,8 @@ export function patchTask(task, patch, now = new Date().toISOString()) {
     }
   }
   if (reminderKey(next) !== reminderKey(task)) next.reminderSentKey = null;
-  const valid = validateTask(next);
+  const titleChanged = Object.hasOwn(patch, 'title') && (typeof patch.title !== 'string' || patch.title.trim() !== task.title);
+  const valid = validateTask(next, titleChanged ? maxTitleLength : MAX_TITLE_MAX_LENGTH);
   assertFutureReminder(valid, now, task);
   return valid;
 }
@@ -218,8 +233,26 @@ export function validateSettings(patch) {
     result.panelOpacity = patch.panelOpacity;
   }
   if (Object.hasOwn(patch, 'calendarView')) {
-    if (!['day', 'week', 'month'].includes(patch.calendarView)) throw new Error('日历视图无效。');
+    if (!SAVED_VIEWS.includes(patch.calendarView)) throw new Error('日历视图无效。');
     result.calendarView = patch.calendarView;
+  }
+  if (Object.hasOwn(patch, 'startupView')) {
+    if (!STARTUP_VIEWS.includes(patch.startupView)) throw new Error('启动视图无效。');
+    result.startupView = patch.startupView;
+  }
+  if (Object.hasOwn(patch, 'taskSort')) {
+    if (!TASK_SORTS.includes(patch.taskSort)) throw new Error('排序方式无效。');
+    result.taskSort = patch.taskSort;
+  }
+  if (Object.hasOwn(patch, 'allCompletedScope')) {
+    if (!COMPLETED_SCOPES.includes(patch.allCompletedScope)) throw new Error('已完成显示范围无效。');
+    result.allCompletedScope = patch.allCompletedScope;
+  }
+  if (Object.hasOwn(patch, 'titleMaxLength')) {
+    if (typeof patch.titleMaxLength !== 'number' || !Number.isInteger(patch.titleMaxLength) || patch.titleMaxLength < MIN_TITLE_MAX_LENGTH || patch.titleMaxLength > MAX_TITLE_MAX_LENGTH) {
+      throw new Error('标题字数上限须在 ' + MIN_TITLE_MAX_LENGTH + ' 到 ' + MAX_TITLE_MAX_LENGTH + ' 之间。');
+    }
+    result.titleMaxLength = patch.titleMaxLength;
   }
   if (Object.hasOwn(patch, 'windowPlacement')) result.windowPlacement = validatePlacement(patch.windowPlacement);
   for (const key of ['alwaysOnTop', 'autoCollapse', 'launchAtLogin', 'showCompleted']) {
@@ -328,10 +361,11 @@ export function taskCounts(tasks, today = localDate(), filters = {}) {
 }
 
 export function selectTasks(tasks, options = {}) {
-  const { view = 'today', today = localDate(), sort = 'priority' } = options;
+  const { view = 'today', today = localDate(), sort = 'priority', completedMonth = null } = options;
   const group = task => !task.dueDate ? 3 : task.dueDate < today ? 0 : task.dueDate === today ? 1 : 2;
   return tasks.filter(task => {
     if (view === 'completed' ? !task.completedAt : !options.includeCompleted && Boolean(task.completedAt)) return false;
+    if (completedMonth && task.completedAt && localDate(new Date(task.completedAt)).slice(0, 7) !== completedMonth) return false;
     if (view === 'today' && (!task.dueDate || task.dueDate > today)) return false;
     if (view === 'planned' && (!task.dueDate || task.dueDate <= today)) return false;
     return matchesFilters(task, options);
@@ -343,6 +377,13 @@ export function selectTasks(tasks, options = {}) {
     const byGroup = group(a) - group(b);
     const byDate = (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31');
     if (byGroup || (group(a) === 2 && byDate)) return byGroup || byDate;
+    if (sort === 'manual') {
+      const aHas = typeof a.sortOrder === 'number';
+      const bHas = typeof b.sortOrder === 'number';
+      if (aHas && bHas && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      if (aHas !== bHas) return aHas ? -1 : 1;
+      return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+    }
     if (sort === 'created') return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
     const byPriority = Number(b.priority === 'high') - Number(a.priority === 'high');
     const byTime = byDate || (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99');
@@ -350,10 +391,10 @@ export function selectTasks(tasks, options = {}) {
   });
 }
 
-export function groupTasks(tasks, view, today = localDate()) {
+export function groupTasks(tasks, view, today = localDate(), { completedLabel = '已完成' } = {}) {
   const groups = new Map();
   for (const task of tasks) {
-    const label = view === 'completed' || task.completedAt ? '已完成' : !task.dueDate ? '未安排'
+    const label = view === 'completed' || task.completedAt ? completedLabel : !task.dueDate ? '未安排'
       : task.dueDate < today ? '逾期' : task.dueDate === today ? '今天' : describeDate(task.dueDate, today).label;
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(task);

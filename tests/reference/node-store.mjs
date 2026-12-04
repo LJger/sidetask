@@ -99,6 +99,7 @@ export class TaskStore {
   remove(id) { return this.#transact('task:delete', { id }); }
   restore(task) { return this.#transact('task:restore', { task }); }
   undoCompletion(token) { return this.#transact('task:undo', { token }); }
+  reorder(orderedIds, setManualSort = false) { return this.#transact('task:reorder', { orderedIds, setManualSort }); }
   saveTaxonomy(kind, input) { return this.#transact('taxonomy:save', { kind, input }); }
   deleteTaxonomy(kind, id) { return this.#transact('taxonomy:delete', { kind, id }); }
   setSettings(patch) { return this.#transact('settings:set', { patch }); }

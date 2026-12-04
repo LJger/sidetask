@@ -125,3 +125,178 @@ test('categories and tags show on tasks right after a restart', async ({ page })
   await page.locator('#add-task').click();
   await expect(page.locator('.task-category')).toHaveText(['工作', '工作']);
 });
+
+test('detail title stays focused without overflow or residual transform across repeated opens', async ({ page }) => {
+  await seed(page, [make('测试重复打开详情标题清晰度')]);
+  for (let round = 0; round < 3; round++) {
+    await page.getByRole('button', { name: '编辑：测试重复打开详情标题清晰度', exact: true }).click();
+    await expect(page.locator('#task-detail')).toBeVisible();
+    await expect(page.locator('#edit-title')).toBeFocused();
+    await page.waitForTimeout(260);
+    const metrics = await page.evaluate(() => {
+      const title = document.getElementById('edit-title');
+      const detail = document.getElementById('task-detail');
+      const drawer = document.getElementById('drawer');
+      const panel = document.getElementById('panel');
+      return {
+        overflow: title.scrollHeight - title.clientHeight,
+        detailTransform: getComputedStyle(detail).transform,
+        drawerTransform: getComputedStyle(drawer).transform,
+        panelTransform: getComputedStyle(panel).transform,
+        runningAnimations: detail.getAnimations().length,
+      };
+    });
+    expect(metrics.overflow).toBeLessThanOrEqual(0);
+    expect(metrics.detailTransform).toBe('none');
+    expect(metrics.drawerTransform).toBe('none');
+    expect(metrics.panelTransform).toBe('none');
+    expect(metrics.runningAnimations).toBe(0);
+    await page.locator('#detail-back').click();
+    await expect(page.locator('#task-detail')).toBeHidden();
+  }
+});
+
+test('interrupted IME composition never blocks subsequent task additions', async ({ page }) => {
+  await page.evaluate(() => window.sideTask.setSettings({ autoCollapse: false }));
+  await page.locator('#task-title').focus();
+  await page.evaluate(() => {
+    document.getElementById('task-title').dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.locator('#task-title').fill('失焦后依然可回车添加');
+  await page.locator('#task-title').press('Enter');
+  await expect(page.locator('.task-title')).toHaveText('失焦后依然可回车添加');
+
+  await page.locator('#search-toggle').click();
+  await page.locator('#search-input').focus();
+  await page.evaluate(() => {
+    document.getElementById('search-input').dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  });
+  await page.locator('#search-close').click();
+  await page.locator('#task-title').fill('点击按钮添加不受残留输入法影响');
+  await page.locator('#add-task').click();
+  await expect(page.locator('.task-row')).toHaveCount(2);
+});
+
+test('startup default view supports fixed views without being overwritten and last-view memory', async ({ page }) => {
+  await page.locator('#settings-open').click();
+  await page.locator('#setting-startup-view').selectOption('all');
+  await expect(page.locator('#settings-message')).toHaveText('已保存');
+  await page.locator('[data-close="settings-dialog"]').click();
+  await page.locator('#tab-week').click();
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'week');
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'all');
+  await expect(page.locator('body')).toHaveAttribute('data-wide', 'false');
+
+  await page.locator('#settings-open').click();
+  await page.locator('#setting-startup-view').selectOption('last');
+  await expect(page.locator('#settings-message')).toHaveText('已保存');
+  await page.locator('[data-close="settings-dialog"]').click();
+  await page.locator('#tab-month').click();
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'month');
+  await page.locator('#more-views-trigger').click();
+  await page.locator('#tab-all').click();
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-view', 'all');
+});
+
+test('title character counter and configurable limit work while preserving existing longer tasks', async ({ page }) => {
+  await expect(page.locator('#composer-title-count')).toHaveText('0/160');
+  await page.locator('#task-title').fill('测试计数');
+  await expect(page.locator('#composer-title-count')).toHaveText('4/160');
+  await page.locator('#task-title').press('Enter');
+  await expect(page.locator('#composer-title-count')).toHaveText('0/160');
+
+  const longTitle = '这是一个超过三十个字的已有历史任务标题需要保留完整内容不受下调上限破坏';
+  await seed(page, [make('legacy-long', { title: longTitle })]);
+  await page.locator('#settings-open').click();
+  await page.locator('#setting-title-max').fill('30');
+  await page.locator('#setting-title-max').dispatchEvent('change');
+  await expect(page.locator('#settings-message')).toHaveText('已保存');
+  await page.locator('[data-close="settings-dialog"]').click();
+  await expect(page.locator('#composer-title-count')).toHaveText('0/30');
+  await expect(page.locator('#task-title')).toHaveAttribute('maxlength', '30');
+
+  await page.getByRole('button', { name: '编辑：' + longTitle, exact: true }).click();
+  await expect(page.locator('#edit-title')).toHaveValue(longTitle);
+  await expect(page.locator('#edit-title-count')).toHaveText(longTitle.length + '/30');
+  await expect(page.locator('#edit-title-count')).toHaveClass(/is-over/);
+  await page.locator('#notes-section > summary').click();
+  await page.locator('#edit-notes').fill('只改备注允许保存');
+  await page.locator('#save-edit').click();
+  await expect(page.locator('#task-detail')).toBeHidden();
+});
+
+test('press-and-hold drag button reorders within a group, switches to manual sort and persists', async ({ page }) => {
+  await seed(page, [
+    make('重要任务', { priority: 'high', createdAt: '2026-09-08T00:00:00Z' }),
+    make('普通任务一', { createdAt: '2026-09-08T00:01:00Z' }),
+    make('普通任务二', { createdAt: '2026-09-08T00:02:00Z' }),
+    make('明天任务', { dueDate: '2026-09-09', createdAt: '2026-09-08T00:03:00Z' }),
+  ]);
+  await page.locator('#more-views-trigger').click();
+  await page.locator('#tab-all').click();
+  await expect(page.locator('#task-list .task-title')).toHaveText(['重要任务', '普通任务一', '普通任务二', '明天任务']);
+
+  const handle = page.getByRole('button', { name: '按住拖动排序：普通任务二', exact: true });
+  const firstRow = page.locator('.task-row').filter({ hasText: '重要任务' });
+  const handleBox = await handle.boundingBox();
+  const firstBox = await firstRow.boundingBox();
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2, firstBox.y + 8, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(page.locator('#sort-select')).toHaveValue('manual');
+  await expect(page.locator('#task-list .task-title')).toHaveText(['普通任务二', '重要任务', '普通任务一', '明天任务']);
+  await page.reload();
+  await expect(page.locator('#sort-select')).toHaveValue('manual');
+  await expect(page.locator('#task-list .task-title')).toHaveText(['普通任务二', '重要任务', '普通任务一', '明天任务']);
+  // Dragging down to the bottom of the same group stays within today's group.
+  const topHandle = page.getByRole('button', { name: '按住拖动排序：普通任务二', exact: true });
+  const thirdRow = page.locator('.task-row').filter({ hasText: '普通任务一' });
+  const topBox = await topHandle.boundingBox();
+  const thirdBox = await thirdRow.boundingBox();
+  await page.mouse.move(topBox.x + topBox.width / 2, topBox.y + topBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(topBox.x + topBox.width / 2, thirdBox.y + thirdBox.height - 6, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('#task-list .task-title')).toHaveText(['重要任务', '普通任务一', '普通任务二', '明天任务']);
+  // Switching to week calendar respects manual sort order.
+  await page.locator('#tab-week').click();
+  await expect(page.locator('.calendar-day[data-date="2026-09-08"] .calendar-task-title')).toHaveText(['重要任务', '普通任务一', '普通任务二']);
+});
+
+test('all tasks view can filter completed items to current month while completed view and global search keep all history', async ({ page }) => {
+  await seed(page, [
+    make('进行中任务'),
+    make('上月已完成', { dueDate: '2026-08-20', completedAt: '2026-08-25T10:00:00+08:00' }),
+    make('本月已完成', { dueDate: '2026-09-01', completedAt: '2026-09-03T10:00:00+08:00' }),
+  ]);
+  await page.locator('#more-views-trigger').click();
+  await page.locator('#tab-all').click();
+  await expect(page.locator('.task-row')).toHaveCount(3);
+  await expect(page.locator('#count-all')).toHaveText('3');
+
+  await page.locator('#settings-open').click();
+  await page.locator('#setting-all-completed-scope').selectOption('month');
+  await expect(page.locator('#settings-message')).toHaveText('已保存');
+  await page.locator('[data-close="settings-dialog"]').click();
+
+  await expect(page.locator('#task-list .task-title')).toHaveText(['进行中任务', '本月已完成']);
+  await expect(page.locator('.task-group').last().locator('h2')).toContainText('本月已完成');
+  await expect(page.locator('#count-all')).toHaveText('2');
+
+  await page.locator('#more-views-trigger').click();
+  await page.locator('#tab-completed').click();
+  await expect(page.locator('#task-list .task-title')).toHaveText(['本月已完成', '上月已完成']);
+
+  await page.locator('#search-toggle').click();
+  await page.locator('#search-scope').selectOption('all');
+  await page.locator('#search-input').fill('上月已完成');
+  await expect(page.locator('#task-list .task-title')).toHaveText(['上月已完成']);
+});
